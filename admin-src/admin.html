@@ -593,7 +593,7 @@
       useServer(res.content, res.version, res.publishedAt); draft = clone(live); clearDraft(); render();
       if (res.unchanged) return sealed.sheetNote ? notice('<b>Nothing new to publish.</b> ' + esc(sealed.sheetNote)) : toast('Nothing new to publish. Everything is already live.');
       notice('✓ Published version ' + res.version + (res.changed && res.changed.length ? ' (' + esc(res.changed.join(', ')) + ')' : '') + '. The website shows it in about a minute.'
-        + newPw.map(k => '<br><b>' + esc(SEALED[k].name) + ' is now “' + esc(res.locks[k]) + '”.</b> ' + (k === 'company' ? 'Company families' : 'Families') + ' need it from now on, so send it in the welcome email.').join('') + (sealed.sheetNote ? '<br>' + esc(sealed.sheetNote) : ''), true);
+        + newPw.map(k => '<br><b>' + esc(SEALED[k].name) + ' is now “' + esc(res.locks[k]) + '”.</b> ' + (k === 'company' ? 'Company families' : 'Families') + ' need it from now on, so send it in the welcome email.').join('') + (sealed.sheetNote ? '<br>' + esc(sealed.sheetNote) : '') + (res.sheets || []).map(x => '<br>' + esc(x)).join(''), true);
       return;
     }
     if (res.code === 'signin') return signinAgain(res.error);

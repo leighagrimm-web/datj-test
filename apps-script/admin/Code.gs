@@ -455,13 +455,16 @@ function publish_(email, req) {
         error: String(err && err.message || err) === KEY_EXPIRED ? 'Saved as version ' + version + ' (nothing is lost). ' + KEY_EXPIRED + ' Once it’s renewed, press Publish again.'
           : 'Saved as version ' + version + ', but the website couldn’t be updated: ' + (err && err.message || err) + '. Press Publish again to retry.' };
     }
-    tm.lap('Sending to the website (GitHub)'); notePublish_(tm.out(), true, version, fullText.length);
+    tm.lap('Sending to the website (GitHub)');
+    var sheetNotes = []; try { sheetNotes = syncSheets_(full, last && last.content); } catch (e) { sheetNotes = ['The sheets couldn’t be updated: ' + (e && e.message || e)]; }
+    if (sheetNotes.length) tm.lap('Updating the Google Sheets');
+    notePublish_(tm.out(), true, version, fullText.length);
     var nPhotos = Object.keys(photos.files).length;
     var label = 'Updated' + (nPhotos ? ' + ' + nPhotos + ' photo' + (nPhotos > 1 ? 's' : '') : '') + (Object.keys(enc).length ? ' + locked files' : '');
     sh.getRange(row, 6).setValue(site.url ? '=HYPERLINK("' + site.url + '","' + label + '")' : label);
     try { CacheService.getScriptCache().removeAll(['src0', 'src1', 'src2', 'src3']); } catch (x) {}   // dancer calendars use the new version
     Object.keys(newPw).forEach(function (k) { PropertiesService.getScriptProperties().setProperty(LOCK_PROPS[k], newPw[k]); });
-    return { ok: true, version: version, publishedAt: at.toISOString(), changed: changed, content: full, locks: locks_() };
+    return { ok: true, version: version, publishedAt: at.toISOString(), changed: changed, content: full, locks: locks_(), sheets: sheetNotes };
   } finally {
     lock.releaseLock();
   }
@@ -524,6 +527,109 @@ function perf_() {
     publish: j('LAST_PUBLISH'), health: j('HEALTH_STATE'), keyExpires: prop_('GITHUB_TOKEN_EXPIRES') || '', r2: j('R2_USAGE'),
     history: { rows: rows, lastKb: lastKb, maxKb: Math.round(MAX_BYTES / 1024) }, links: links, github: gh
   };
+}
+
+// ---------------------------------------------------------------- Publish writes back to the sheets
+// The admin is where Brittany edits, so Publish keeps her two Google Sheets matching it (Publish wins a clash):
+//  - Studio calendar sheet, Events tab: every date, rewritten from the admin when the admin's dates changed since the last
+//    Publish. The rows it replaces are first copied to an "Events backup" tab. Locked or Company-only dates keep their
+//    private details out of the sheet (title and date only), the same rule as the sheet's own instructions.
+//  - Company sheet: a competition added in the admin gets a row on the Competitions tab and its own schedule tab (copied
+//    from an existing one); a renamed one gets its name updated. A deleted one is left alone (its tab may hold a schedule).
+var CAL_HEAD = ['What', 'Start', 'End', 'Time', 'Where (short)', 'Address', 'Type', 'Who sees details', 'Summary (one or two sentences)', 'Details', 'Button 1', 'Button 1 link', 'Button 2', 'Button 2 link'];
+function sheetIdOf_(u) { var m = /\/d\/([a-zA-Z0-9_-]{20,})/.exec(String(u || '')); return m ? m[1] : ''; }
+function isoOf_(v) { if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(v, 'America/Chicago', 'yyyy-MM-dd'); var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? m[0] : ''; }
+function dateOf_(iso) { if (!iso) return ''; var a = iso.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
+function calRow_(e) {
+  var lock = !!e.lock || !!e.hidden, body = lock ? '' : String(e.iBody || ''), links = [], paras = [];
+  body.split(/\n\s*\n/).forEach(function (p) { var m = /^\[([^\]]+)\]\(([^)]*)\)$/.exec(p.trim()); if (m && links.length < 2) links.push([m[1], m[2]]); else if (p.trim()) paras.push(p.trim()); });
+  var row = {};
+  row.what = String(e.title || ''); row.start = dateOf_(e.start); row.end = dateOf_(e.end);
+  row.time = lock ? '' : String(e.iWhen || ''); row.where = String(e.where || ''); row.address = lock ? '' : String(e.iWhere || '');
+  row.type = String(e.type || 'Event'); row.who = e.hidden ? 'Company Central only' : e.lock ? 'Company details locked' : 'Public';
+  row.summary = paras.length > 1 ? paras[0] : ''; row.details = paras.length > 1 ? paras.slice(1).join('\n\n') : (paras[0] || '');
+  row.b1 = links[0] ? links[0][0] : ''; row.b1l = links[0] ? links[0][1] : ''; row.b2 = links[1] ? links[1][0] : ''; row.b2l = links[1] ? links[1][1] : '';
+  return row;
+}
+// Which row key goes in which column, matched by header the same way the admin reads the sheet
+function calCol_(h) {
+  h = String(h || '').trim().toLowerCase();
+  if (h === 'button 1 link') return 'b1l'; if (h === 'button 2 link') return 'b2l'; if (h === 'button 1') return 'b1'; if (h === 'button 2') return 'b2';
+  var K = [['what', 'what'], ['start', 'start'], ['end', 'end'], ['time', 'time'], ['where', 'where'], ['address', 'address'], ['type', 'type'], ['who', 'who'], ['summary', 'summary'], ['details', 'details']];
+  for (var i = 0; i < K.length; i++) if (h.indexOf(K[i][0]) === 0) return K[i][1];
+  return '';
+}
+function syncCalSheet_(full) {
+  var id = sheetIdOf_(full.calSheet); if (!id) return '';
+  var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('Events') || ss.getSheets()[0];
+  var data = sh.getDataRange().getValues(), hi = -1;
+  for (var i = 0; i < Math.min(10, data.length); i++) if (data[i].some(function (x) { return String(x).trim().toLowerCase() === 'what'; })) { hi = i; break; }
+  if (hi < 0) return 'Studio calendar sheet: couldn’t find its header row (the one starting with “What”), so it wasn’t updated.';
+  var H = data[hi].map(calCol_), width = data[hi].length;
+  var old = data.slice(hi + 1).filter(function (r) { return String(r[H.indexOf('what')] || '').trim(); });
+  var examples = old.filter(function (r) { return /^example:/i.test(String(r[H.indexOf('what')]).trim()); });
+  var cal = (full.calendar || []).filter(function (e) { return e && e.title && e.start; }).slice().sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : String(a.title).localeCompare(String(b.title)); });
+  var rows = examples.concat(cal.map(function (e) { var o = calRow_(e); return H.map(function (k) { return k ? o[k] : ''; }); }));
+  var key = function (r) { return String(r[H.indexOf('what')] || '').trim().toLowerCase() + '|' + isoOf_(r[H.indexOf('start')]); };
+  var newKeys = {}; rows.forEach(function (r) { newKeys[key(r)] = 1; });
+  var gone = old.filter(function (r) { return !/^example:/i.test(String(r[H.indexOf('what')]).trim()) && !newKeys[key(r)]; }).map(function (r) { return String(r[H.indexOf('what')]).trim() + ' (' + isoOf_(r[H.indexOf('start')]) + ')'; });
+  // A copy of what was there, so nothing replaced is lost
+  var bk = ss.getSheetByName('Events backup') || ss.insertSheet('Events backup');
+  bk.clearContents(); bk.getRange(1, 1).setValue('The Events tab as it was before the admin’s Publish on ' + Utilities.formatDate(new Date(), 'America/Chicago', 'MMM d, yyyy h:mm a') + '. Copy rows back from here if something was replaced by mistake.');
+  if (data.length) bk.getRange(2, 1, data.length, width).setValues(data);
+  var last = sh.getLastRow();
+  if (last > hi + 1) sh.getRange(hi + 2, 1, last - hi - 1, width).clearContent();
+  if (rows.length) sh.getRange(hi + 2, 1, rows.length, width).setValues(rows);
+  return 'Studio calendar sheet: ' + cal.length + ' dates written.' + (gone.length ? ' Replaced or removed there (a copy is on its “Events backup” tab): ' + gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' and ' + (gone.length - 8) + ' more' : '') + '.' : '');
+}
+function compName_(title) { return String(title || '').replace(/^Competition:\s*/i, '').replace(/\s*\(.*\)\s*$/, '').trim(); }
+function normName_(t) { return String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, ''); }
+function syncCompanySheet_(full) {
+  var ce = full.coEdit || {}, id = sheetIdOf_(ce.sheet || ce.compSheet); if (!id) return '';
+  var ss = SpreadsheetApp.openById(id), ct = ss.getSheetByName('Competitions'); if (!ct) return 'Company sheet: no Competitions tab, so new competitions weren’t added.';
+  var data = ct.getDataRange().getValues(), hi = -1;
+  for (var i = 0; i < Math.min(10, data.length); i++) if (data[i].some(function (x) { return /^tab/i.test(String(x).trim()); })) { hi = i; break; }
+  if (hi < 0) return 'Company sheet: couldn’t find the Competitions tab’s header row, so new competitions weren’t added.';
+  var tabCol = data[hi].findIndex(function (x) { return /^tab/i.test(String(x).trim()); }), nameCol = data[hi].findIndex(function (x) { return /^competition/i.test(String(x).trim()); }), stCol = data[hi].findIndex(function (x) { return /^status/i.test(String(x).trim()); });
+  var rows = data.slice(hi + 1), wb = ce.wbRows || {}, added = [], renamed = [];
+  (full.calendar || []).filter(function (e) { return e && /^Competition:/i.test(e.title || ''); }).forEach(function (e) {
+    var name = compName_(e.title), mapped = wb[e.id];
+    var at = rows.findIndex(function (r) { return (mapped && String(r[tabCol]).trim() === mapped) || normName_(r[nameCol]) === normName_(name) || normName_(r[tabCol]) === normName_(name); });
+    if (at > -1) {
+      if (nameCol > -1 && mapped && String(rows[at][tabCol]).trim() === mapped && String(rows[at][nameCol]).trim() !== name) { ct.getRange(hi + 2 + at, nameCol + 1).setValue(name); renamed.push(name); rows[at][nameCol] = name; }
+      return;
+    }
+    // New: a short, unique tab name (initials for long names, like HOF for Hall of Fame)
+    var words = name.split(/\s+/).filter(Boolean), base = (words.length > 2 ? words.map(function (w) { return w[0]; }).join('').toUpperCase() : name).replace(/[\[\]\*\?\/\\:]/g, '').slice(0, 24) || 'Comp', tab = base, n = 2;
+    while (ss.getSheetByName(tab)) tab = base + ' ' + (n++);
+    var row = []; for (var k = 0; k < data[hi].length; k++) row.push(''); row[tabCol] = tab; if (nameCol > -1) row[nameCol] = name; if (stCol > -1) row[stCol] = 'Preliminary';
+    ct.getRange(hi + 2 + rows.length, 1, 1, row.length).setValues([row]); rows.push(row);
+    // Its schedule tab: a copy of an existing schedule tab (same headers and look) with the rows cleared
+    var model = rows.map(function (r) { return ss.getSheetByName(String(r[tabCol]).trim()); }).filter(function (x) { return x && x.getName() !== tab; })[0];
+    var st;
+    if (model) { st = model.copyTo(ss).setName(tab); var lr = st.getLastRow(); if (lr > 2) st.getRange(3, 1, lr - 2, st.getMaxColumns()).clearContent(); }
+    else { st = ss.insertSheet(tab); st.appendRow(['Paste the schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.']); st.appendRow(['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage']); st.setFrozenRows(2); }
+    st.getRange(1, 1).setValue('Paste the ' + name + ' schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.');
+    added.push(name + ' (tab “' + tab + '”)');
+  });
+  var calNames = (full.calendar || []).filter(function (e) { return e && /^Competition:/i.test(e.title || ''); }).map(function (e) { return normName_(compName_(e.title)); });
+  var orphan = rows.filter(function (r) { return String(r[tabCol]).trim() && calNames.indexOf(normName_(r[nameCol])) < 0 && calNames.indexOf(normName_(r[tabCol])) < 0; }).map(function (r) { return String(r[nameCol] || r[tabCol]).trim(); });
+  var out = [];
+  if (added.length) out.push('Company sheet: added ' + added.join(', ') + '. Paste each schedule into its tab when it comes in.');
+  if (renamed.length) out.push('Company sheet: renamed ' + renamed.join(', ') + ' on the Competitions tab.');
+  if (orphan.length) out.push('Company sheet: ' + orphan.join(', ') + (orphan.length === 1 ? ' is' : ' are') + ' on the Competitions tab but not on the Studio calendar. Left as is; delete the row and tab in the sheet if it’s gone for good.');
+  return out.join(' ');
+}
+// Runs after the website is updated. Only when the admin's dates or competitions changed since the last Publish, so
+// edits made in the sheets since then (not checked in yet) aren't overwritten for nothing. Never fails the Publish.
+function syncSheets_(full, prev) {
+  var J = function (x) { return JSON.stringify(x || null); };
+  var calChanged = !prev || J(full.calendar) !== J(prev.calendar) || J(full.calSheet) !== J(prev.calSheet);
+  var compsChanged = calChanged || !prev || J((full.coEdit || {}).sheet) !== J((prev.coEdit || {}).sheet);
+  var notes = [];
+  if (calChanged) { try { var a = syncCalSheet_(full); if (a) notes.push(a); } catch (e) { notes.push('Studio calendar sheet: couldn’t update it (' + (e && e.message || e) + '). The website is updated; the sheet isn’t.'); } }
+  if (compsChanged) { try { var b = syncCompanySheet_(full); if (b) notes.push(b); } catch (e) { notes.push('Company sheet: couldn’t update it (' + (e && e.message || e) + '). The website is updated; the sheet isn’t.'); } }
+  return notes;
 }
 
 function lastVersion_() {
