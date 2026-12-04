@@ -591,19 +591,33 @@ function syncCompanySheet_(full) {
   for (var i = 0; i < Math.min(10, data.length); i++) if (data[i].some(function (x) { return /^tab/i.test(String(x).trim()); })) { hi = i; break; }
   if (hi < 0) return 'Company sheet: couldn’t find the Competitions tab’s header row, so new competitions weren’t added.';
   var tabCol = data[hi].findIndex(function (x) { return /^tab/i.test(String(x).trim()); }), nameCol = data[hi].findIndex(function (x) { return /^competition/i.test(String(x).trim()); }), stCol = data[hi].findIndex(function (x) { return /^status/i.test(String(x).trim()); });
-  var rows = data.slice(hi + 1), wb = ce.wbRows || {}, added = [], renamed = [];
+  var rows = data.slice(hi + 1), wb = ce.wbRows || {}, added = [], renamed = [], filled = [];
+  // Status, lipstick, notes and links set in the admin go on the competition's row (Publish wins; only changed cells written)
+  var HD = data[hi].map(function (x) { return String(x).trim().toLowerCase(); });
+  var colOf = function (p) { return HD.findIndex(function (h) { return h.indexOf(p) === 0; }); };
+  var linkOf = function (c, p) { return ((c.links || []).filter(function (l) { return String(l.label || '').toLowerCase().indexOf(p) === 0; })[0] || {}).url || ''; };
+  var FIELDS = [['status', function (c) { return /final/i.test(c.status || '') ? 'Final' : 'Preliminary'; }], ['lipstick', function (c) { return c.lipstick || ''; }],
+    ['notes', function (c) { return (c.notes || []).join('\n'); }], ['prop', function (c) { return linkOf(c, 'prop'); }], ['rules', function (c) { return linkOf(c, 'competition rules'); }],
+    ['livestream', function (c) { return linkOf(c, 'livestream'); }], ['hair', function (c) { return linkOf(c, 'hair'); }], ['makeup', function (c) { return linkOf(c, 'makeup'); }]];
+  var fill = function (sheetRow, row, e, name) {
+    var c = (ce.comps || []).filter(function (x) { return x && ((x.calId || x.id) === e.id || normName_(x.name) === normName_(name)); })[0]; if (!c) return;
+    var changed = false;
+    FIELDS.forEach(function (f) { var k = colOf(f[0]); if (k < 0) return; var v = f[1](c); if (String(row[k] == null ? '' : row[k]).trim() === String(v).trim()) return; ct.getRange(sheetRow, k + 1).setValue(v); row[k] = v; changed = true; });
+    if (changed) filled.push(name);
+  };
   (full.calendar || []).filter(function (e) { return e && /^Competition:/i.test(e.title || ''); }).forEach(function (e) {
     var name = compName_(e.title), mapped = wb[e.id];
     var at = rows.findIndex(function (r) { return (mapped && String(r[tabCol]).trim() === mapped) || normName_(r[nameCol]) === normName_(name) || normName_(r[tabCol]) === normName_(name); });
     if (at > -1) {
       if (nameCol > -1 && mapped && String(rows[at][tabCol]).trim() === mapped && String(rows[at][nameCol]).trim() !== name) { ct.getRange(hi + 2 + at, nameCol + 1).setValue(name); renamed.push(name); rows[at][nameCol] = name; }
+      fill(hi + 2 + at, rows[at], e, name);
       return;
     }
     // New: a short, unique tab name (initials for long names, like HOF for Hall of Fame)
     var words = name.split(/\s+/).filter(Boolean), base = (words.length > 2 ? words.map(function (w) { return w[0]; }).join('').toUpperCase() : name).replace(/[\[\]\*\?\/\\:]/g, '').slice(0, 24) || 'Comp', tab = base, n = 2;
     while (ss.getSheetByName(tab)) tab = base + ' ' + (n++);
     var row = []; for (var k = 0; k < data[hi].length; k++) row.push(''); row[tabCol] = tab; if (nameCol > -1) row[nameCol] = name; if (stCol > -1) row[stCol] = 'Preliminary';
-    ct.getRange(hi + 2 + rows.length, 1, 1, row.length).setValues([row]); rows.push(row);
+    ct.getRange(hi + 2 + rows.length, 1, 1, row.length).setValues([row]); rows.push(row); fill(hi + 1 + rows.length, row, e, name);
     // Its schedule tab: a copy of an existing schedule tab (same headers and look) with the rows cleared
     var model = rows.map(function (r) { return ss.getSheetByName(String(r[tabCol]).trim()); }).filter(function (x) { return x && x.getName() !== tab; })[0];
     var st;
@@ -617,6 +631,8 @@ function syncCompanySheet_(full) {
   var out = [];
   if (added.length) out.push('Company sheet: added ' + added.join(', ') + '. Paste each schedule into its tab when it comes in.');
   if (renamed.length) out.push('Company sheet: renamed ' + renamed.join(', ') + ' on the Competitions tab.');
+  filled = filled.filter(function (n) { return added.every(function (a) { return a.indexOf(n + ' (') !== 0; }); });
+  if (filled.length) out.push('Company sheet: updated status, lipstick, notes or links for ' + filled.join(', ') + ' on the Competitions tab.');
   if (orphan.length) out.push('Company sheet: ' + orphan.join(', ') + (orphan.length === 1 ? ' is' : ' are') + ' on the Competitions tab but not on the Studio calendar. Left as is; delete the row and tab in the sheet if it’s gone for good.');
   return out.join(' ');
 }
@@ -625,7 +641,8 @@ function syncCompanySheet_(full) {
 function syncSheets_(full, prev) {
   var J = function (x) { return JSON.stringify(x || null); };
   var calChanged = !prev || J(full.calendar) !== J(prev.calendar) || J(full.calSheet) !== J(prev.calSheet);
-  var compsChanged = calChanged || !prev || J((full.coEdit || {}).sheet) !== J((prev.coEdit || {}).sheet);
+  var cf = function (x) { return ((x && x.coEdit && x.coEdit.comps) || []).map(function (c) { return [c.calId || c.id, c.status, c.lipstick, c.notes, c.links]; }); };
+  var compsChanged = calChanged || !prev || J((full.coEdit || {}).sheet) !== J((prev.coEdit || {}).sheet) || J(cf(full)) !== J(cf(prev));
   var notes = [];
   if (calChanged) { try { var a = syncCalSheet_(full); if (a) notes.push(a); } catch (e) { notes.push('Studio calendar sheet: couldn’t update it (' + (e && e.message || e) + '). The website is updated; the sheet isn’t.'); } }
   if (compsChanged) { try { var b = syncCompanySheet_(full); if (b) notes.push(b); } catch (e) { notes.push('Company sheet: couldn’t update it (' + (e && e.message || e) + '). The website is updated; the sheet isn’t.'); } }
