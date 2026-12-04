@@ -1386,12 +1386,16 @@
     const R = {}; readSheet(wb.Sheets[wbSheet(wb, 'Routines')] || {}).forEach(r => { const song = col(r, 'song'); if (song) R[song.toLowerCase()] = r; });
     const tab = col(compRow, 'tab') || col(compRow, 'competition'); const ws = wb.Sheets[wbSheet(wb, tab)]; if (!ws) return { error: 'No tab named “' + tab + '” in the workbook.' };
     const days = [], missing = [];
-    readSheet(ws).forEach(r => { const d = col(r, 'day'); if (!d) return; if (!days.length || days[days.length - 1].day !== d) { const m = /^(\w{3})\w*\s+(\d+)\/(\d+)/.exec(d), fi = dayIso(d); const fd = fi ? new Date(+fi.slice(0, 4), +fi.slice(5, 7) - 1, +fi.slice(8, 10)) : null;
+    // Rows can be in any order in the sheet: they're grouped by date here, then days go in date order and rows in time order
+    const dKey = (x) => dayIso(x, 2000) || String(x || '').trim().toLowerCase();
+    readSheet(ws).forEach(r => { const d = col(r, 'day'); if (!d) return; if (!days.some(x => dKey(x.day) === dKey(d))) { const m = /^(\w{3})\w*\s+(\d+)\/(\d+)/.exec(d), fi = dayIso(d); const fd = fi ? new Date(+fi.slice(0, 4), +fi.slice(5, 7) - 1, +fi.slice(8, 10)) : null;
         days.push({ day: d, label: m ? (DOWN[m[1]] || m[1]) + ', ' + MONS[+m[2] - 1] + ' ' + m[3] : fd ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][fd.getDay()] + ', ' + MONS[fd.getMonth()] + ' ' + fd.getDate() : d, rows: [] }); }
-      const song = col(r, 'song'), D = days[days.length - 1];
+      const song = col(r, 'song'), D = days.find(x => dKey(x.day) === dKey(d));
       if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
       const x = R[song.toLowerCase()] || {}; if (!R[song.toLowerCase()]) missing.push(song);
       D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), choreo: col(x, 'choreo'), arrive: fmtTime(col(r, 'arrival')), perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage'), tights: col(x, 'tights'), hair: col(x, 'hair'), hairpiece: col(x, 'hairpiece'), shoes: col(x, 'shoes'), acc: col(x, 'access'), props: col(x, 'props') }); });
+    const tMin = (r) => { const k = parseTime(r.perf) || parseTime(r.arrive); return k ? k[0] * 60 + k[1] : 1e9; };
+    days.forEach(d => d.rows.sort((a, b) => tMin(a) - tMin(b))); days.sort((a, b) => { const x = dKey(a.day), y = dKey(b.day); return x < y ? -1 : x > y ? 1 : 0; });
     const arr = {}; readSheet(wb.Sheets[wbSheet(wb, 'Arrival reminders')] || {}, 2).forEach(r => { const h = col(r, 'heading'), it = col(r, 'point'); if (h && it) (arr[h] = arr[h] || []).push(it); });
     const groups = {}; readSheet(wb.Sheets[wbSheet(wb, 'Groups')] || {}, 2).forEach(r => { const g = col(r, 'group'), n = col(r, 'dancers'); if (g && n && !/^e\.g\./i.test(g)) groups[g] = n.split(/\s*(?:,|&|\band\b|\n)\s*/i).map(x => x.trim()).filter(Boolean); });
     return { days: days, missing: missing, groups: groups, arrival: Object.keys(arr).map(h => ({ h: h, items: arr[h] })) };

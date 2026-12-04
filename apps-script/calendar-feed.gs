@@ -206,7 +206,7 @@ var FEED = (function () {
           if (a != null && (freeAt == null || a - freeAt >= 120))
             out.push({ uid: c.id + '-' + iso + '-arr-' + r.num, date: iso, t0: clock(r.arrive), t1: clock(r.perf), title: 'Arrive: ' + c.name + (prelim ? tag : ' (final)'), where: where,
               desc: 'Arrive ' + r.arrive + ' for #' + r.num + ' ' + r.song + ' (on stage ~' + r.perf + ')\n' + r.dancers + (r.stage ? ' · ' + r.stage : '') + foot });
-          out.push({ uid: c.id + '-' + iso + '-' + r.num, date: iso, t0: clock(r.perf), t1: later(clock(r.perf), 5), title: '#' + r.num + ' ' + r.song + ' on stage' + tag, where: where,
+          out.push({ uid: c.id + '-' + iso + '-' + r.num, date: iso, t0: clock(r.perf), t1: later(clock(r.perf), 5), title: '#' + r.num + ' ' + r.song + ' on stage' + (r.stage ? ' ' + String(r.stage).replace(/^\s*stage\s*/i, '') : '') + tag, where: where,
             desc: r.dancers + (r.stage ? ' · ' + r.stage : '') + (r.note ? '\n' + r.note : '') + foot });
           if (aw) {
             var k = aw.perf + (aw.stage || '');
@@ -297,14 +297,21 @@ var FEED = (function () {
     var groups = {}; table(tab('Groups'), 2).forEach(function (r) { var g = col(r, 'group'), n = col(r, 'dancers'); if (g && n && !/^e\.g\./i.test(g)) groups[g] = n.split(/\s*(?:,|&|\band\b|\n)\s*/i).map(function (x) { return x.trim(); }).filter(Boolean); });
     return table(tab('Competitions')).filter(function (c) { return col(c, 'tab') || col(c, 'competition'); }).map(function (c) {
       var t = col(c, 'tab') || col(c, 'competition'), days = [];
+      // Rows in any order: grouped by date, days in date order, rows in time order
+      var dKey = function (x) { var s = String(x || '').trim(), m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s) || /(\d{1,2})\/(\d{1,2})/.exec(s);
+        return m ? (m.length === 4 ? pad(+m[2]) + '-' + pad(+m[3]) : pad(+m[1]) + '-' + pad(+m[2])) : s.toLowerCase(); };
       table(tab(t)).forEach(function (r) {
         var d = col(r, 'day'); if (!d) return;
-        if (!days.length || days[days.length - 1].day !== d) days.push({ day: d, label: d, rows: [] });
-        var song = col(r, 'song'), D = days[days.length - 1];
+        var D = days.filter(function (x) { return dKey(x.day) === dKey(d); })[0];
+        if (!D) { D = { day: d, label: d, rows: [] }; days.push(D); }
+        var song = col(r, 'song');
         if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
         var x = R[song.toLowerCase()] || {};
         D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), arrive: fmtT(col(r, 'arrival')), perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') });
       });
+      var tMin = function (r) { var v = mins(r.perf); if (v == null) v = mins(r.arrive); return v == null ? 1e9 : v; };
+      days.forEach(function (d) { d.rows.sort(function (a, b) { return tMin(a) - tMin(b); }); });
+      days.sort(function (a, b) { var x = dKey(a.day), y = dKey(b.day); return x < y ? -1 : x > y ? 1 : 0; });
       return { id: normN(t), name: col(c, 'competition') || t, venue: col(c, 'venue'), address: col(c, 'address'), dates: col(c, 'dates'), status: col(c, 'status') || 'Preliminary', groups: groups, days: days };
     });
   }
