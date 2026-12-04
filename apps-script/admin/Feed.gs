@@ -75,7 +75,7 @@ function feedSources_() {
     var last = lastVersion_(), c = (last && last.content) || {}, ce = c.coEdit || {};
     var sh = readCompanySheet_(ce), cal = sh, comps = sh.comps;
     var out = {
-      co: { rehearsals: cal.rehearsals, off: cal.off, comps: comps, due: ce.due || [], locked: lockedInfo_(c.calendar) },
+      co: { rehearsals: cal.rehearsals, off: cal.off, nicks: cal.nicks || [], comps: comps, due: ce.due || [], locked: lockedInfo_(c.calendar) },
       cal: c.calendar || [], teams: ((c.lists || {}).teams) || [], siteUrl: siteUrl_()
     };
     var s = JSON.stringify(out), parts = {}; // the cache holds 100 KB per entry: split it
@@ -125,7 +125,7 @@ function readCompanySheet_(ce) {
     if (/final/i.test(old.status || '') || /final/i.test(x.status || '')) o.status = 'Final';
     return o;
   });
-  return { ok: !errors.length || cal.rehearsals.length > 0, rehearsals: cal.rehearsals, off: cal.off, comps: comps,
+  return { ok: !errors.length || cal.rehearsals.length > 0, rehearsals: cal.rehearsals, off: cal.off, nicks: cal.nicks || [], comps: comps,
     groups: (fresh[0] && fresh[0].groups) || {}, error: errors.join(' ') };
 }
 

@@ -130,16 +130,22 @@ var FEED = (function () {
   //  - competition times: arrival for the first dance of the day (and again only when there are 2+ hours
   //    between the last awards and the next arrival), on stage, and awards (the first awards after the dance on its stage)
   //  - Company dates hidden from the public calendar, and Company payment due dates
-  function query(q) {
+  // nicks: [["Abigail M", "Abby M"], …] from the Nicknames tab. A search with the last initial ("Abby M") also finds
+  // the dancer's other names; a first name alone never does (there may be two Abbys).
+  function query(q, nicks) {
     q = String(q || '').trim().toLowerCase();
     var qG = q.split(/\s*(?:,|&|\+|\band\b)\s*/).map(function (x) { return x.split(/[^a-z]+/).filter(Boolean); }).filter(function (g) { return g.length; });
+    var W = function (n) { return String(n || '').toLowerCase().split(/[^a-z]+/).filter(Boolean); };
+    qG.slice().forEach(function (g) { if (g.length < 2) return; (nicks || []).forEach(function (set) { var ws = set.map(W).filter(function (w) { return w.length; });
+      if (ws.some(function (w) { return w.length === g.length && w.every(function (x, i) { return x.indexOf(g[i]) === 0; }); }))
+        ws.forEach(function (w) { if (!qG.some(function (h) { return h.join(' ') === w.join(' '); })) qG.push(w); }); }); });
     return function (txt) {
       var T = String(txt || '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
       return qG.some(function (g) { return T.some(function (_, i) { return g.every(function (w, j) { return T[i + j] && T[i + j].indexOf(w) === 0; }); }); });
     };
   }
   function dancerEvents(o) {
-    var co = o.co || {}, teams = o.teams || [], hitQ = query(o.q), today = o.today, siteUrl = o.siteUrl || '';
+    var co = o.co || {}, teams = o.teams || [], hitQ = query(o.q, co.nicks), today = o.today, siteUrl = o.siteUrl || '';
     var cc = siteUrl + 'company-families.html', from = addDay(today, -60);
     if (!String(o.q || '').trim()) return [];
     var nameHit = function (r) { return hitQ(r.what); };
@@ -289,7 +295,11 @@ var FEED = (function () {
     var off = table(tab('No rehearsals'), 2).filter(function (r) { return isoDate(col(r, 'date')); }).map(function (r) {
       return { date: isoDate(col(r, 'date')), who: (col(r, 'teacher') || 'All').split(',').map(function (x) { return x.trim(); }).filter(Boolean) };
     });
-    return { rehearsals: reh, off: off };
+    // Nicknames tab: Name | Also goes by (one dancer per row, other names separated by commas), e.g. Abigail M | Abby M
+    var nicks = table(tab('Nicknames'), 2).map(function (r) { var n = col(r, 'name'), a = col(r, 'also', 'nickname');
+      return [n].concat(String(a || '').split(/\s*[,;\/\n]\s*/)).map(function (x) { return String(x || '').trim(); }).filter(Boolean); })
+      .filter(function (set) { return set.length > 1 && !/^e\.g\./i.test(set[0]); });
+    return { rehearsals: reh, off: off, nicks: nicks };
   }
   // Competition workbook: Competitions, Routines, Groups + one schedule tab per competition (same rules as the admin)
   function readComps(tab) {

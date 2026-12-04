@@ -295,7 +295,7 @@ function doPost(e) {
     if (req.action === 'sheettabs') return json_(sheetTabs_(req));
     if (req.action === 'saveclasses') return json_(saveClasses_(req));
     if (req.action === 'companysheet') { var cs = readCompanySheet_({ sheet: String(req.sheet || ''), compSheet: String(req.compSheet || '') });
-      return json_({ ok: cs.ok, rehearsals: cs.rehearsals, off: cs.off, groups: cs.groups, error: cs.error }); }
+      return json_({ ok: cs.ok, rehearsals: cs.rehearsals, off: cs.off, groups: cs.groups, nicks: cs.nicks || [], error: cs.error }); }
     return json_({ ok: false, error: 'Unknown action.' });
   } catch (err) {
     console.error(req.action, err && err.stack || err);

@@ -106,6 +106,7 @@ for line in ['Company sheet: rehearsals and competitions in one place', '',
              'Competitions tab: one row per competition. Tab name = the schedule tab below. Competition = its name on the Studio calendar (VIP for “Competition: VIP (Elgin)”). Status: Preliminary or Final.',
              'Dates, place and address are not kept here: they come from the competition’s date on the Studio calendar, so moving a competition is one edit there.',
              'Routines tab: once a season (song, dancers, costume). Groups tab: who is in each group dance.',
+             'Nicknames tab: dancers written two ways (Abigail M / Abby M). Searching either name finds both, on Company Central and in dancer calendars.',
              'Schedule tabs (VIP, HOF, WCTE, BTS): paste each schedule when it comes in: Day (Fri 3/12), Entry #, Song, Arrival, Est. performance, Note, Stage.',
              '', 'Every dancer calendar subscribed from Company Central picks up changes here within about 10 minutes.',
              'Studio dates (breaks, autopay, events) are on the Studio calendar in the admin, not here.']:
@@ -137,6 +138,8 @@ sheet('Routines', 'Fill in once a season. The costume checklist comes from this 
       ['Song', 'Dancers', 'Choreographer', 'Tights?', 'Hair', 'Hairpiece', 'Shoes', 'Accessories', 'Props'], [], [24, 40, 14, 9, 22, 20, 14, 18, 14])
 sheet('Groups', 'One row per group dance: Group = exactly what the Dancers column says on Routines. Company teams fill in from the website’s team rosters.',
       ['Group', 'Dancers'], GROUPS, [28, 110])
+sheet('Nicknames', 'Dancers who go by more than one name. Name = one way it is written, Also goes by = the others, separated by commas. Always add the last initial (Abigail M / Abby M). Searching either finds both.',
+      ['Name', 'Also goes by'], [], [28, 60])
 for c in comps:
     sheet(c[0], 'Paste the ' + c[1] + ' schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.',
           ['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage'], [], [10, 9, 26, 10, 16, 30, 8])

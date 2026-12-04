@@ -702,7 +702,7 @@
     draft.calendar.forEach(e => { if (e.lock && (tr(e.iBody) || tr(e.iWhen) || tr(e.iWhere))) out.locked[e.id] = textToInfo(e.iBody, e.iWhen, e.iWhere); });
     out.hiddenCal = hiddenCal(draft);
     if (feedKeyServer) out.feedKey = feedKeyServer;
-    if (sheetCo) { out.rehearsals = sheetCo.rehearsals; out.off = sheetCo.off; out.groups = sheetCo.groups; }   // from the Company sheet   // Company Central proves it's unlocked with this when a family subscribes
+    if (sheetCo) { out.rehearsals = sheetCo.rehearsals; out.off = sheetCo.off; out.groups = sheetCo.groups; out.nicks = sheetCo.nicks; }   // from the Company sheet   // Company Central proves it's unlocked with this when a family subscribes
     return out;
   }
   async function sealChanged() {
@@ -713,7 +713,7 @@
     const ce = draft.coEdit || {};
     if (ENV && (ce.sheet || ce.compSheet)) {
       let cs; try { cs = await api('companysheet', { sheet: ce.sheet || '', compSheet: ce.compSheet || '' }); } catch (e) { cs = { ok: false, error: 'Couldn’t reach the server.' }; }
-      if (cs.ok && (cs.rehearsals || []).length) sheetCo = { rehearsals: cs.rehearsals, off: cs.off || [], groups: cs.groups || {} };
+      if (cs.ok && (cs.rehearsals || []).length) sheetCo = { rehearsals: cs.rehearsals, off: cs.off || [], groups: cs.groups || {}, nicks: cs.nicks || [] };
       else out.sheetNote = 'Company Central still shows the last rehearsals it had: ' + (cs.error || 'the Company sheet has no rehearsals yet.');
     }
     const J = (x) => JSON.stringify(x === undefined ? null : x);
@@ -726,7 +726,7 @@
         try { cur = await openCurrent(which); } catch (e) { cur = null; }
         const cd = (cur && cur.data) || {};
         const same = J(cd.hiddenCal || []) === J(hiddenCal(draft)) && (!feedKeyServer || cd.feedKey === feedKeyServer)
-          && (!sheetCo || (J(cd.rehearsals) === J(sheetCo.rehearsals) && J(cd.off) === J(sheetCo.off) && J(cd.groups || {}) === J(sheetCo.groups)));
+          && (!sheetCo || (J(cd.rehearsals) === J(sheetCo.rehearsals) && J(cd.off) === J(sheetCo.off) && J(cd.groups || {}) === J(sheetCo.groups) && J(cd.nicks || []) === J(sheetCo.nicks)));
         if (!cur || same) { if (cur && !sheetCo) coSynced = true; continue; }
       }
       if (!cur) cur = await openCurrent(which);
@@ -1333,9 +1333,10 @@
         const cs = await api('companysheet', { sheet: draft.coEdit.sheet || '', compSheet: draft.coEdit.compSheet || '' });
         if (!cs.ok) out.reh = '⚠ Rehearsals: ' + esc(cs.error || 'couldn’t read them.');
         else { const R0 = (co && co.rehearsals) || [], R1 = cs.rehearsals || [], dates = new Set(R1.map(r => r.date)).size;
-          const same = JSON.stringify(R0) === JSON.stringify(R1) && JSON.stringify((co && co.off) || []) === JSON.stringify(cs.off || []) && JSON.stringify((co && co.groups) || {}) === JSON.stringify(cs.groups || {});
-          out.reh = same ? '✓ <b>Rehearsals, days off and groups:</b> nothing changed (' + R1.length + ' rehearsals on ' + dates + ' dates).'
-            : '✏️ <b>Rehearsals, days off or groups changed:</b> now ' + R1.length + ' rehearsals on ' + dates + ' dates (was ' + R0.length + '). They go live when you Publish.';
+          const same = JSON.stringify(R0) === JSON.stringify(R1) && JSON.stringify((co && co.off) || []) === JSON.stringify(cs.off || []) && JSON.stringify((co && co.groups) || {}) === JSON.stringify(cs.groups || {}) && JSON.stringify((co && co.nicks) || []) === JSON.stringify(cs.nicks || []);
+          const nN = (cs.nicks || []).length, nk = nN ? ', ' + nN + ' dancer' + (nN === 1 ? '' : 's') + ' with nicknames' : '';
+          out.reh = same ? '✓ <b>Rehearsals, days off, groups and nicknames:</b> nothing changed (' + R1.length + ' rehearsals on ' + dates + ' dates' + nk + ').'
+            : '✏️ <b>Rehearsals, days off, groups or nicknames changed:</b> now ' + R1.length + ' rehearsals on ' + dates + ' dates (was ' + R0.length + ')' + nk + '. They go live when you Publish.';
           if (!same) out.changed = true; }
       } else out.reh = 'Rehearsals are read by the admin server, so they’re only checked on the test and live sites.';
       const base = await sheetTabs(url, ['Competitions', 'Routines', 'Groups', 'Arrival reminders'], n => NEED[n]);

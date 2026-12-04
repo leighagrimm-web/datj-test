@@ -920,6 +920,11 @@ class Component extends DCLogic {
         const q = (this.state.coQ || '').trim().toLowerCase(), qs = q.split(/[ ,]+/).filter(Boolean);
         // A name with an initial ("Bella M") must match those words in a row; commas or & search for more than one dancer
         const qG = q.split(/\s*(?:,|&|\+|\band\b)\s*/).map(x => x.split(/[^a-z]+/).filter(Boolean)).filter(g => g.length);
+        // Nicknames tab (Company sheet): "Abby M" also finds rows written "Abigail M" and the other way round. Only with the
+        // last initial: a first name alone never pulls in another dancer's names.
+        { const W = (n) => String(n || '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+          qG.slice().forEach(g => { if (g.length < 2) return; ((co && co.nicks) || []).forEach(set => { const ws = set.map(W).filter(w => w.length);
+            if (ws.some(w => w.length === g.length && w.every((x, i) => x.startsWith(g[i])))) ws.forEach(w => { if (!qG.some(h => h.join(' ') === w.join(' '))) qG.push(w); }); }); }); }
         const hitQ = (txt) => { const T = String(txt || '').toLowerCase().split(/[^a-z]+/).filter(Boolean); return qG.some(g => T.some((_, i) => g.every((w, j) => T[i + j] && T[i + j].startsWith(w)))); };
         // Two dancers with the same first name ("Bella M", "Bella S"): suggest adding the initial
         const twins = (() => { if (qG.length !== 1 || qG[0].length !== 1) return []; const w = qG[0][0]; const seen = {}; const add = (t) => String(t || '').replace(/\b([A-Z][a-z]+) ([A-Z])\b\.?/g, (m0, f, l) => { if (f.toLowerCase() === w) seen[f + ' ' + l] = 1; return m0; });
