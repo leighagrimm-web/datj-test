@@ -1283,17 +1283,17 @@
           const need = headerOf(names[i]); if (need) { const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' }).slice(0, 6); if (!rows.some(r => r.some(x => String(x).trim().toLowerCase().startsWith(need)))) return; }
           wb.SheetNames.push(names[i]); wb.Sheets[names[i]] = ws; });
         if (!wb.SheetNames.length) throw new Error('Couldn’t open the sheet. In Google Sheets: Share → General access → “Anyone with the link” → Viewer. Then try again.'); return wb; }); }
-  let compUndo = null;
-  function compDiffHtml(a, b) { const flat = (days) => { const m = {}; (days || []).forEach(d => d.rows.forEach(r => { if (!r.awards && r.num) m[r.num] = Object.assign({ day: String(d.label).split(',')[0] }, r); })); return m; };
+  let compUndo = null, compUndos = {};
+  function compDiffHtml(a, b, id) { const flat = (days) => { const m = {}; (days || []).forEach(d => d.rows.forEach(r => { if (!r.awards && r.num) m[r.num] = Object.assign({ day: String(d.label).split(',')[0] }, r); })); return m; };
     const A = flat(a), B = flat(b), out = [];
-    if (!Object.keys(A).length) return '<b>First schedule for this competition:</b> ' + Object.keys(B).length + ' routines. <button type="button" class="btn ghost" data-compundo="1">Undo</button><br>';
+    if (!Object.keys(A).length) return '<b>First schedule for this competition:</b> ' + Object.keys(B).length + ' routines. <button type="button" class="btn ghost" data-compundo="' + esc(id || '') + '">Undo</button><br>';
     Object.keys(B).forEach(k => { const x = A[k], y = B[k]; if (!x) { out.push('➕ #' + k + ' ' + y.song + ' added (' + y.day + ')'); return; }
       const ch = []; if (x.day !== y.day) ch.push(x.day + ' → ' + y.day); [['song', 'song'], ['arrive', 'arrive'], ['perf', 'on stage'], ['stage', 'stage'], ['dancers', 'dancers']].forEach(f => { if ((x[f[0]] || '') !== (y[f[0]] || '')) ch.push(f[1] + ' ' + (x[f[0]] || '—') + ' → ' + (y[f[0]] || '—')); });
       if (ch.length) out.push('✏️ #' + k + ' ' + y.song + ': ' + ch.join(', ')); });
     Object.keys(A).forEach(k => { if (!B[k]) out.push('➖ #' + k + ' ' + A[k].song + ' removed'); });
     const aw = (days) => (days || []).map(d => d.label + ' ' + d.rows.filter(r => r.awards).map(r => r.perf).join('/')).join(' | '); if (aw(a) !== aw(b)) out.push('🏆 Awards times changed');
     if (!out.length) out.push('Details changed (venue, links, costumes or groups); the schedule itself is the same.');
-    return '<b>What changed since last time (' + out.length + '):</b><ul style="margin: 6px 0 10px; padding-left: 18px;">' + out.slice(0, 40).map(x => '<li>' + esc(x) + '</li>').join('') + (out.length > 40 ? '<li>…and ' + (out.length - 40) + ' more</li>' : '') + '</ul><p style="margin: 0 0 10px;">These are in your draft only. Check the preview below, then Publish. <button type="button" class="btn ghost" data-compundo="1">Undo these updates</button></p>'; }
+    return '<b>What changed since last time (' + out.length + '):</b><ul style="margin: 6px 0 10px; padding-left: 18px;">' + out.slice(0, 40).map(x => '<li>' + esc(x) + '</li>').join('') + (out.length > 40 ? '<li>…and ' + (out.length - 40) + ' more</li>' : '') + '</ul><p style="margin: 0 0 10px;">These are in your draft only. Check its preview under Competition schedules, then Publish. <button type="button" class="btn ghost" data-compundo="' + esc(id || '') + '">Undo these updates</button></p>'; }
   function compCheck() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; const url = draft.coEdit.sheet || draft.coEdit.compSheet; if (!url) { compMsg = 'Add the Company sheet link under New season first.'; return render(); }
     compMsg = 'Checking your Google Sheet…'; render();
     sheetTabs(url, ['Competitions', 'Routines', 'Groups', 'Arrival reminders'], n => NEED[n]).then(wb => {
@@ -1303,8 +1303,52 @@
         useWorkbook(wb); const c2 = draft.coEdit.comps.find(x => x.id === c.id) || c;
         if (!/^✓ Read/.test(compMsg)) return render();
         if (JSON.stringify(before.days || []) === JSON.stringify(c2.days || []) && JSON.stringify(before.groups || {}) === JSON.stringify(c2.groups || {}) && before.venue === c2.venue && before.status === c2.status) { compMsg = '✓ Checked your sheet: nothing changed since last time.'; return render(); }
-        compUndo = { id: c.id, before: before, existed: existed }; compMsg = compDiffHtml(before.days, c2.days) + compMsg; saveDraft(); render(); }); })
+        compUndos[c.id] = { id: c.id, before: before, existed: existed }; compMsg = compDiffHtml(before.days, c2.days, c.id) + compMsg; saveDraft(); render(); }); })
     .catch(e => { compMsg = esc((e && e.message) || 'Couldn’t reach the sheet.'); render(); }); }
+  // ---------- Company Central: one "Check the sheet for updates" for the whole Company sheet ----------
+  // Rehearsals, days off and groups (read by the server) and every competition's tab: what changed, an Undo per
+  // competition, and the format checks. Nothing goes live until Publish.
+  let sheetRes = null;
+  const checkBox = (c) => { const k = checkComp(c); if (!(c.days || []).length) return ''; return '<div style="margin-top: 10px; padding: 12px 14px; background: ' + (k.err.length ? '#FDECEC' : k.warn.length ? '#FFF6D6' : '#E8F7EE') + ';"><b>' + (k.err.length ? '✗ Fix before posting' : k.warn.length ? '⚠ Looks mostly good' : '✓ Format check passed') + '</b> · ' + k.n + ' routines checked'
+    + (k.err.length || k.warn.length ? '<ul style="margin: 6px 0 0; padding-left: 18px; font-size: 13px;">' + k.err.map(x => '<li style="color: #B00020;">' + esc(x) + '</li>').join('') + k.warn.slice(0, 12).map(x => '<li>' + esc(x) + '</li>').join('') + (k.warn.length > 12 ? '<li>…and ' + (k.warn.length - 12) + ' more</li>' : '') + '</ul>' : '') + '</div>'; };
+  function compCheckOne(c, base, url) {
+    const rows = readSheet(base.Sheets['Competitions'] || {}).filter(r => col(r, 'tab') || col(r, 'competition')); const crow = findCompRow(rows, c); const tab = crow ? (col(crow, 'tab') || col(crow, 'competition')) : '';
+    if (!crow) return Promise.resolve({ id: c.id, name: c.name, skip: true, html: 'Not on the sheet’s Competitions tab yet, so there’s no schedule to read.' });
+    return sheetTabs(url, [tab], () => 'entry').catch(() => null).then(w2 => {
+      const wb = { SheetNames: base.SheetNames.slice(), Sheets: Object.assign({}, base.Sheets) }; if (w2) { wb.SheetNames.push(tab); wb.Sheets[tab] = w2.Sheets[tab]; } compWb = wb;
+      const before = JSON.parse(JSON.stringify(c)); const existed = draft.coEdit.comps.some(x => x.id === c.id);
+      compSel = c.id; compMsg = ''; useWorkbook(wb); const c2 = draft.coEdit.comps.find(x => x.id === c.id) || c;
+      if (!/^✓ Read/.test(compMsg)) return { id: c.id, name: c.name, html: compMsg };
+      if (JSON.stringify(before.days || []) === JSON.stringify(c2.days || []) && JSON.stringify(before.groups || {}) === JSON.stringify(c2.groups || {}) && before.venue === c2.venue && before.status === c2.status) return { id: c.id, name: c.name, html: '✓ Nothing changed since last time.' };
+      compUndos[c.id] = { id: c.id, before: before, existed: existed }; return { id: c.id, name: c.name, changed: true, html: compDiffHtml(before.days, c2.days, c.id) + compMsg };
+    });
+  }
+  async function sheetCheckAll() {
+    const url = draft.coEdit.sheet || draft.coEdit.compSheet; if (!url) { sheetRes = { err: 'Add the Company sheet link under New season first.' }; return render(); }
+    sheetRes = { busy: true }; render();
+    const out = { reh: '', comps: [], changed: false };
+    try {
+      if (ENV) {
+        const cs = await api('companysheet', { sheet: draft.coEdit.sheet || '', compSheet: draft.coEdit.compSheet || '' });
+        if (!cs.ok) out.reh = '⚠ Rehearsals: ' + esc(cs.error || 'couldn’t read them.');
+        else { const R0 = (co && co.rehearsals) || [], R1 = cs.rehearsals || [], dates = new Set(R1.map(r => r.date)).size;
+          const same = JSON.stringify(R0) === JSON.stringify(R1) && JSON.stringify((co && co.off) || []) === JSON.stringify(cs.off || []) && JSON.stringify((co && co.groups) || {}) === JSON.stringify(cs.groups || {});
+          out.reh = same ? '✓ <b>Rehearsals, days off and groups:</b> nothing changed (' + R1.length + ' rehearsals on ' + dates + ' dates).'
+            : '✏️ <b>Rehearsals, days off or groups changed:</b> now ' + R1.length + ' rehearsals on ' + dates + ' dates (was ' + R0.length + '). They go live when you Publish.';
+          if (!same) out.changed = true; }
+      } else out.reh = 'Rehearsals are read by the admin server, so they’re only checked on the test and live sites.';
+      const base = await sheetTabs(url, ['Competitions', 'Routines', 'Groups', 'Arrival reminders'], n => NEED[n]);
+      for (const c of compsList()) { const r = await compCheckOne(c, base, url); if (r.changed) out.changed = true; out.comps.push(r); }
+      compMsg = ''; sheetRes = out;
+    } catch (e) { sheetRes = { err: esc((e && e.message) || 'Couldn’t reach the sheet.') }; }
+    saveDraft(); render();
+  }
+  const sheetResHtml = () => { const S = sheetRes; if (!S) return ''; if (S.busy) return '<p class="hint" style="margin: 12px 0 0;">Checking your Company sheet: rehearsals and every competition…</p>';
+    if (S.err) return '<div class="note" style="margin: 12px 0 0;">' + S.err + '</div>';
+    return '<div style="margin-top: 14px; display: grid; gap: 10px;"><div class="note" style="margin: 0;">' + S.reh + '</div>'
+      + S.comps.map(r => '<div class="note" style="margin: 0;' + (r.skip ? ' opacity: 0.75;' : '') + '"><b style="font-size: 15px;">' + esc(r.name) + '</b><div style="margin-top: 6px;">' + r.html + '</div>' + (r.skip ? '' : checkBox(draft.coEdit.comps.find(x => x.id === r.id) || {})) + '</div>').join('')
+      + (S.changed ? '<div class="row" style="justify-content: flex-start; gap: 10px; flex-wrap: wrap;"><button type="button" class="btn primary" data-sheetsync="1">Publish now</button><span class="hint">Or look over each competition’s preview under Competition schedules first.</span></div>' : '') + '</div>'; };
+
   let calPending = null;
   function calCheck() { if (!draft.calSheet) { calMsg = 'Add your calendar Google Sheet link under New season first.'; return render(); } calMsg = 'Checking your Google Sheet…'; render();
     sheetTabs(draft.calSheet, ['Events'], () => 'what').then(wb => { const out = readEvents(wb); if (out.error) { calMsg = esc(out.error); return render(); }
@@ -1342,12 +1386,12 @@
     const R = {}; readSheet(wb.Sheets[wbSheet(wb, 'Routines')] || {}).forEach(r => { const song = col(r, 'song'); if (song) R[song.toLowerCase()] = r; });
     const tab = col(compRow, 'tab') || col(compRow, 'competition'); const ws = wb.Sheets[wbSheet(wb, tab)]; if (!ws) return { error: 'No tab named “' + tab + '” in the workbook.' };
     const days = [], missing = [];
-    readSheet(ws).forEach(r => { const d = col(r, 'day'); if (!d) return; if (!days.length || days[days.length - 1].day !== d) { const m = /^(\w{3})\w*\s+(\d+)\/(\d+)/.exec(d), f = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(d); const fd = f ? new Date(+(f[3].length === 2 ? '20' + f[3] : f[3]), +f[1] - 1, +f[2]) : null;
+    readSheet(ws).forEach(r => { const d = col(r, 'day'); if (!d) return; if (!days.length || days[days.length - 1].day !== d) { const m = /^(\w{3})\w*\s+(\d+)\/(\d+)/.exec(d), fi = dayIso(d); const fd = fi ? new Date(+fi.slice(0, 4), +fi.slice(5, 7) - 1, +fi.slice(8, 10)) : null;
         days.push({ day: d, label: m ? (DOWN[m[1]] || m[1]) + ', ' + MONS[+m[2] - 1] + ' ' + m[3] : fd ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][fd.getDay()] + ', ' + MONS[fd.getMonth()] + ' ' + fd.getDate() : d, rows: [] }); }
       const song = col(r, 'song'), D = days[days.length - 1];
-      if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: col(r, 'est'), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
+      if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
       const x = R[song.toLowerCase()] || {}; if (!R[song.toLowerCase()]) missing.push(song);
-      D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), choreo: col(x, 'choreo'), arrive: col(r, 'arrival'), perf: col(r, 'est'), note: col(r, 'note'), stage: col(r, 'stage'), tights: col(x, 'tights'), hair: col(x, 'hair'), hairpiece: col(x, 'hairpiece'), shoes: col(x, 'shoes'), acc: col(x, 'access'), props: col(x, 'props') }); });
+      D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), choreo: col(x, 'choreo'), arrive: fmtTime(col(r, 'arrival')), perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage'), tights: col(x, 'tights'), hair: col(x, 'hair'), hairpiece: col(x, 'hairpiece'), shoes: col(x, 'shoes'), acc: col(x, 'access'), props: col(x, 'props') }); });
     const arr = {}; readSheet(wb.Sheets[wbSheet(wb, 'Arrival reminders')] || {}, 2).forEach(r => { const h = col(r, 'heading'), it = col(r, 'point'); if (h && it) (arr[h] = arr[h] || []).push(it); });
     const groups = {}; readSheet(wb.Sheets[wbSheet(wb, 'Groups')] || {}, 2).forEach(r => { const g = col(r, 'group'), n = col(r, 'dancers'); if (g && n && !/^e\.g\./i.test(g)) groups[g] = n.split(/\s*(?:,|&|\band\b|\n)\s*/i).map(x => x.trim()).filter(Boolean); });
     return { days: days, missing: missing, groups: groups, arrival: Object.keys(arr).map(h => ({ h: h, items: arr[h] })) };
@@ -1386,19 +1430,32 @@
     return Object.assign(c, { calId: ev.id, dates: M3[a[1] - 1] + ' ' + a[2] + (ev.end && ev.end !== ev.start ? (a[1] === b[1] ? '–' + b[2] : ' – ' + M3[b[1] - 1] + ' ' + b[2]) : '') + ', ' + b[0],
       venue: ev.where || c.venue || '', address: ev.iWhere || c.address || '', hideAfter: (c.hideOwn && c.hideAfter) || ev.end || ev.start }); }
   // Checks a competition before it goes up: problems that would look wrong to families
-  const TIME_RE = /^\d{1,2}:\d{2}\s?(AM|PM)$/i;
-  function checkComp(c) { const err = [], warn = [], days = c.days || [];
+  // Times and days as typed in the Company sheet (same rules as the calendar feed). Times: 8:00 AM, 8 am, 8:00:00 PM;
+  // with no AM/PM they're 24-hour, the way Google Sheets stores them (08:00:00 = 8 AM). Days: 4/10/2027, 04/10/2027,
+  // 4/1/27, 2027-04-10, or “Sat 4/10” (the year then comes from the competition's date on the Studio calendar).
+  const parseTime = (t) => { const s = String(t || '').trim().toLowerCase().replace(/\s+/g, ' '); let m = /^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m?\.?$/.exec(s);
+    if (m) { let h = +m[1] % 12; if (m[3] === 'p') h += 12; const mi = +(m[2] || 0); return +m[1] <= 12 && mi < 60 ? [h, mi] : null; }
+    m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s); return m && +m[1] < 24 && +m[2] < 60 ? [+m[1], +m[2]] : null; };
+  const fmtTime = (t) => { const k = parseTime(t); return k ? ((k[0] % 12) || 12) + ':' + String(k[1]).padStart(2, '0') + ' ' + (k[0] >= 12 ? 'PM' : 'AM') : String(t || '').trim(); };
+  const dayIso = (txt, yr) => { const s = String(txt || '').trim(); let m, y = 0, mo = 0, dd = 0;
+    if ((m = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))) { y = +m[1]; mo = +m[2]; dd = +m[3]; }
+    else if ((m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(s))) { mo = +m[1]; dd = +m[2]; y = m[3] ? (m[3].length === 2 ? 2000 + +m[3] : +m[3]) : +yr || 0; }
+    if (!y || !mo || !dd) return ''; const t = new Date(y, mo - 1, dd); if (t.getMonth() !== mo - 1 || t.getDate() !== dd) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(dd).padStart(2, '0'); };
+  function checkComp(c) { const err = [], warn = [], days = c.days || [], ev = calOf(c), cy = ev && ev.start ? +ev.start.slice(0, 4) : 0;
     if (!days.length) err.push('No schedule rows yet. Fill in the competition’s tab in the Company sheet, then Check for updates.');
     const nums = {}; let n = 0;
     days.forEach(d => { const rows = d.rows.filter(r => !r.awards); if (!rows.length) warn.push(d.label + ' has no routines.');
-      if (!/day,/.test(d.label)) warn.push('“' + d.day + '” isn’t a day the site understands. Use a date like 3/13/2027 or “Sat 3/13”.');
+      const di = dayIso(d.day, cy);
+      if (!di && !/day,/.test(d.label)) warn.push('“' + d.day + '” isn’t a day the site understands. Use a date like 3/13/2027.');
+      else if (di && ev && ev.start && (di < ev.start || di > (ev.end || ev.start))) err.push('“' + d.day + '” is outside ' + c.name + '’s dates (' + fmtRange(ev.start, ev.end) + '). Check the Day column in the sheet.');
       rows.forEach(r => { n++; const nm = '#' + (r.num || '?') + ' ' + r.song;
         if (!r.num) warn.push(nm + ': no entry number.'); else if (nums[r.num]) err.push('Entry #' + r.num + ' is listed twice.'); nums[r.num] = 1;
         if (!r.dancers) err.push(nm + ': no dancers (is the song on the Routines tab, spelled the same?).');
-        if (!r.arrive) warn.push(nm + ': no arrival time.'); else if (!TIME_RE.test(r.arrive)) warn.push(nm + ': arrival “' + r.arrive + '” doesn’t look like a time (e.g. 7:45 AM).');
-        if (!r.perf) warn.push(nm + ': no performance time.'); else if (!TIME_RE.test(r.perf)) warn.push(nm + ': performance “' + r.perf + '” doesn’t look like a time.');
+        if (!r.arrive) warn.push(nm + ': no arrival time.'); else if (!parseTime(r.arrive)) warn.push(nm + ': arrival “' + r.arrive + '” doesn’t look like a time (e.g. 7:45 AM).');
+        if (!r.perf) warn.push(nm + ': no performance time.'); else if (!parseTime(r.perf)) warn.push(nm + ': performance “' + r.perf + '” doesn’t look like a time.');
         if (!r.hair && !r.shoes) warn.push(nm + ': no costume pieces, so it’s blank on the checklist.'); });
-      d.rows.filter(r => r.awards && !TIME_RE.test(r.perf || '')).forEach(() => warn.push(d.label + ': an awards row has no time.')); });
+      d.rows.filter(r => r.awards && !parseTime(r.perf || '')).forEach(() => warn.push(d.label + ': an awards row has no time.')); });
     const stages = days.some(d => d.rows.some(r => r.stage)); if (stages && days.some(d => d.rows.some(r => !r.awards && !r.stage))) warn.push('Some routines have a stage and some don’t. Fill in Stage for every routine on stage days, or leave it all empty.');
     // Group dances: does the dancer search know who's in them?
     const known = {}; ((draft.lists || {}).teams || []).forEach(t => { if ((t.dancers || []).length) known[(t.t + ' company').toLowerCase()] = 1; }); Object.keys(c.groups || {}).forEach(g => { known[g.toLowerCase()] = 1; });
@@ -1429,10 +1486,9 @@
       + field('compNotes', 'Notes for everyone (one per line, shown in yellow)', (c.notes || []).join('\n'), 400, { area: true, hint: 'e.g. Hair change for Love Shack and Step In Time because of timing.' })
       + ['Prop transportation sign-up', 'Competition rules', 'Livestream', 'Hair video (newbies)', 'Makeup pictures'].map((lbl, i) => field('compL' + i, lbl + ' link', ((c.links || []).find(l => l.label.toLowerCase().startsWith(lbl.toLowerCase().split(' ')[0])) || {}).url || '', 400)).join('')
       + '<p class="hint">These also come from the Competitions tab of the workbook; whatever you type here wins.</p></div></details>'
-      + '<div class="panel" style="margin: 0 0 12px;"><p class="hint" style="margin: 0 0 10px;">Competition schedules come from the competition’s tab in the Company sheet (Open the sheet under Company Routines and Rehearsals, at the top). When the schedule changes, tap Check for updates: you’ll see what changed and a preview, and nothing goes live until you Publish.</p>' + (calOf(c) ? '' : '<div class="note" style="margin-bottom: 14px;"><b>⚠ ' + esc(c.name) + ' isn’t on the Studio calendar.</b> Its dates, place and address come from there, so families won’t see when it is. On the Studio calendar, add a date called “Competition: ' + esc(c.name) + ' (City)”, or make the name in the sheet’s Competitions tab match the one on the calendar.</div>') + '<button type="button" class="btn dark" data-compcheck="1">🔄 Check for updates for ' + esc(c.name) + '</button></div>'
+      + '<div class="panel" style="margin: 0 0 12px;"><p class="hint" style="margin: 0 0 10px;">Competition schedules come from the competition’s tab in the Company sheet (Open the sheet under Company Routines and Rehearsals, at the top). To bring in changes, use <b>Check the sheet for updates</b> at the top of this page.</p>' + (calOf(c) ? '' : '<div class="note" style="margin-bottom: 14px;"><b>⚠ ' + esc(c.name) + ' isn’t on the Studio calendar.</b> Its dates, place and address come from there, so families won’t see when it is. On the Studio calendar, add a date called “Competition: ' + esc(c.name) + ' (City)”, or make the name in the sheet’s Competitions tab match the one on the calendar.</div>') + '</div>'
       + (compMsg ? '<div class="note">' + compMsg + '</div>' : '')
-      + (() => { const k = checkComp(c); if (!c.days.length) return ''; return '<div style="margin-top: 10px; padding: 12px 14px; background: ' + (k.err.length ? '#FDECEC' : k.warn.length ? '#FFF6D6' : '#E8F7EE') + ';"><b>' + (k.err.length ? '✗ Fix before posting' : k.warn.length ? '⚠ Looks mostly good' : '✓ Format check passed') + '</b> · ' + k.n + ' routines checked'
-          + (k.err.length || k.warn.length ? '<ul style="margin: 6px 0 0; padding-left: 18px; font-size: 13px;">' + k.err.map(x => '<li style="color: #B00020;">' + esc(x) + '</li>').join('') + k.warn.slice(0, 12).map(x => '<li>' + esc(x) + '</li>').join('') + (k.warn.length > 12 ? '<li>…and ' + (k.warn.length - 12) + ' more</li>' : '') + '</ul>' : '') + '</div>'; })()
+      + checkBox(c)
       + compPreview(c)
       + (rows ? '<p style="margin: 10px 0 0;"><b>' + rows + ' routines</b> over ' + c.days.length + ' days. The costume checklist builds itself from the Routines tab.</p>' + (c.sample ? '<p class="hint">Showing last season’s VIP as the sample. Uploading the 2027 schedule replaces it.</p>' : '') : '<p style="color: var(--mut);">No schedule yet. Upload it when the competition sends it.</p>')
       + '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;"><button type="button" class="btn" data-cpost="1">Post on Company Central</button><button type="button" class="btn" data-cemail="1">Email it to Company families</button><a class="btn ghost" href="company-families.html#competitions" target="_blank" rel="noopener">See it on the site ↗</a></div>'
@@ -1545,9 +1601,9 @@
     if (!co) return head + pwBox + (coBusy ? '<p class="lede">Loading the Company content…</p>' : openBox) + seasonBox + (coBusy || ENV ? '' : '<div class="note" style="margin-top: 14px;"><b>Prototype only:</b> this browser doesn’t know the Company password yet, so it can’t open the competition schedules, rehearsal calendar and handbook to edit. Enter it above once and they appear below; after that this browser remembers it. In the real admin (behind your login) everything shows right away.</div>');
     const R = co.rehearsals || [], up = R.filter(r => r.date >= todayISO);
     // The Company sheet comes first: routines, rehearsals, days off, groups and every competition's schedule live in it
-    const rehBox = sec('Company Routines and Rehearsals', 'All from your Company sheet: routines, rehearsals, days off, groups and each competition’s schedule. Keep editing it there: subscribed dancer calendars pick up changes within about 10 minutes, and Company Central every time you Publish. Changed only the sheet? Press Update from the sheet.',
+    const rehBox = sec('Company Routines and Rehearsals', 'All from your Company sheet: routines, rehearsals, days off, groups and each competition’s schedule. Keep editing it there: subscribed dancer calendars pick up changes within about 10 minutes, and Company Central when you Publish.',
           '<div class="panel"><p style="margin: 0 0 10px;"><b>' + R.length + ' rehearsals</b> on ' + new Set(R.map(r => r.date)).size + ' dates · ' + up.length + ' still to come · updated ' + esc(co.updated || '') + '</p>'
-          + '<div class="row" style="margin-top: 4px; justify-content: flex-start; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn" data-sheetsync="1">Update from the sheet</button>' + openSheet(draft.coEdit.sheet || draft.coEdit.compSheet) + '<span class="hint">Puts the sheet’s latest rehearsals, days off and groups on Company Central now. Competition schedules update with Check for updates, below.</span></div>' + ((draft.coEdit.sheet || draft.coEdit.compSheet) ? '' : '<p class="hint">No Company sheet linked yet.</p>') + toSeason(!!(draft.coEdit.sheet || draft.coEdit.compSheet)) + '</div>');
+          + '<div class="row" style="margin-top: 4px; justify-content: flex-start; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn dark" data-sheetcheck="1"' + (sheetRes && sheetRes.busy ? ' disabled' : '') + '>🔄 Check the sheet for updates</button>' + openSheet(draft.coEdit.sheet || draft.coEdit.compSheet) + '<span class="hint">Checks rehearsals, days off, groups and every competition’s schedule. Shows what changed and anything to fix; nothing goes live until you Publish.</span></div>' + sheetResHtml() + ((draft.coEdit.sheet || draft.coEdit.compSheet) ? '' : '<p class="hint">No Company sheet linked yet.</p>') + toSeason(!!(draft.coEdit.sheet || draft.coEdit.compSheet)) + '</div>');
     return head + rehBox + pwBox + seasonBox
       + sec('Competition &amp; convention dates', 'The dates families see in the teal “Competitions &amp; convention” box, on the calendar and in Coming up. Each competition here also gets a spot under Competition schedules below.',
           listEditor({ key: 'cocal', noun: 'a competition or convention', noMove: true, sort: sortCal, get: compDates, add: it => draft.calendar.push(it), remove: it => { const i = draft.calendar.indexOf(it); if (i > -1) draft.calendar.splice(i, 1); },
@@ -1798,8 +1854,9 @@
     if (d.msample) { $('mailDraft').value = SAMPLE_EMAIL; return; }
     if (d.mslim) { const v = $('mailDraft').value.trim(); if (!v) return toast('Paste your email first.'); if (v.slice(0, 60) !== SAMPLE_EMAIL.slice(0, 60)) return toast('Prototype: try the sample email. The real admin rewrites any draft.'); mailOut = SAMPLE_SLIM; render(); $('mailDraft').value = v; return; }
     if (d.msend) { toast(d.msend === 'test' ? 'Prototype: nothing was sent. In the real admin a test goes to your inbox first.' : 'Prototype: nothing was sent. In the real admin this goes out through ' + (mailWho === 'all' ? 'Studio Pro' : 'Mailchimp') + ' after you confirm.'); return; }
-    if (d.compcheck) { compCheck(); return; }
-    if (d.compundo) { const U = compUndo; if (U) { const i = draft.coEdit.comps.findIndex(x => x.id === U.id); if (i > -1) { if (U.existed) draft.coEdit.comps[i] = U.before; else draft.coEdit.comps.splice(i, 1); } compUndo = null; saveDraft(); compMsg = 'Undone. The schedule is back to what it was.'; render(); } return; }
+    if (d.compcheck || d.sheetcheck) { sheetCheckAll(); return; }
+    if (d.compundo) { const U = compUndos[d.compundo] || (compUndo && compUndo.id === d.compundo ? compUndo : null); if (U) { const i = draft.coEdit.comps.findIndex(x => x.id === U.id); if (i > -1) { if (U.existed) draft.coEdit.comps[i] = U.before; else draft.coEdit.comps.splice(i, 1); } delete compUndos[U.id];
+      const r = sheetRes && (sheetRes.comps || []).find(x => x.id === U.id); if (r) { r.html = 'Undone. The schedule is back to what it was.'; r.changed = false; } else compMsg = 'Undone. The schedule is back to what it was.'; saveDraft(); render(); } return; }
     if (d.calcheck) { calCheck(); return; }
     if (d.calapply) { const P = calPending; if (d.calapply === 'yes' && P) { let a = 0, u = 0; P.add.forEach(it => { draft.calendar.push(it); a++; }); P.chg.forEach(it => { const ex = (it._ex && draft.calendar.includes(it._ex)) ? it._ex : draft.calendar.find(e => P.key(e) === P.key(it)); if (ex) { const id = ex.id, c = Object.assign({}, it); delete c._ex; delete c._from; Object.assign(ex, c, { id: id || it.id }); u++; } });
         let r = 0; const g = $('calGone'); if (g && g.checked) { draft.calendar = draft.calendar.filter(e => !P.gone.includes(e)); r = P.gone.length; }

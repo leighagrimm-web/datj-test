@@ -32,7 +32,16 @@ var FEED = (function () {
     if (!/am|pm/i.test(p[0]) && a[0] * 60 + a[1] > b[0] * 60 + b[1]) a = hm(p[0], 'am');
     return [a, b];
   }
-  function clock(t) { var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(String(t || '').trim()); if (!m) return null; var h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return [h, +m[2]]; }
+  // Times as typed in the sheet: 8:00 AM, 8 am, 8:00:00 PM; with no AM/PM they're read as 24-hour, the way Google
+  // Sheets stores them (08:00:00 = 8 AM, 13:30 = 1:30 PM)
+  function clock(t) {
+    var s = String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    var m = /^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m?\.?$/.exec(s);
+    if (m) { var h = +m[1] % 12; if (m[3] === 'p') h += 12; var mi = +(m[2] || 0); return +m[1] <= 12 && mi < 60 ? [h, mi] : null; }
+    m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s);
+    return m && +m[1] < 24 && +m[2] < 60 ? [+m[1], +m[2]] : null;
+  }
+  function fmtT(t) { var k = clock(t); return k ? ((k[0] % 12) || 12) + ':' + pad(k[1]) + ' ' + (k[0] >= 12 ? 'PM' : 'AM') : String(t || '').trim(); }
   function mins(t) { var k = clock(t); return k ? k[0] * 60 + k[1] : null; }
   function later(t, n) { var x = t[0] * 60 + t[1] + n; return [Math.min(23, Math.floor(x / 60)), x >= 1440 ? 59 : x % 60]; }
   function addDay(iso, n) { var a = iso.split('-').map(Number); var t = new Date(Date.UTC(a[0], a[1] - 1, a[2] + n)); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); }
@@ -292,9 +301,9 @@ var FEED = (function () {
         var d = col(r, 'day'); if (!d) return;
         if (!days.length || days[days.length - 1].day !== d) days.push({ day: d, label: d, rows: [] });
         var song = col(r, 'song'), D = days[days.length - 1];
-        if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: col(r, 'est'), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
+        if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
         var x = R[song.toLowerCase()] || {};
-        D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), arrive: col(r, 'arrival'), perf: col(r, 'est'), note: col(r, 'note'), stage: col(r, 'stage') });
+        D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), arrive: fmtT(col(r, 'arrival')), perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') });
       });
       return { id: normN(t), name: col(c, 'competition') || t, venue: col(c, 'venue'), address: col(c, 'address'), dates: col(c, 'dates'), status: col(c, 'status') || 'Preliminary', groups: groups, days: days };
     });

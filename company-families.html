@@ -397,7 +397,10 @@ const ICS = (() => {
   const hm = (t, suf) => { const m = /^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i.exec(String(t).trim()); if (!m) return null; let h = +m[1] % 12; const ap = (m[3] || suf || '').toLowerCase(); if (ap === 'pm') h += 12; return [h, +(m[2] || 0), ap]; };
   const span = (txt) => { const p = String(txt || '').replace(/\u2060/g, '').split(/\s*[–-]\s*/); if (p.length !== 2) return null; const b = hm(p[1]); if (!b) return null; let a = hm(p[0], b[2]); if (!a) return null;
     if (!/am|pm/i.test(p[0]) && a[0] * 60 + a[1] > b[0] * 60 + b[1]) a = hm(p[0], 'am'); return [a, b]; };
-  const clock = (t) => { const m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(String(t || '').trim()); if (!m) return null; let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return [h, +m[2]]; };
+  // Same rules as the calendar feed: AM/PM if given, otherwise 24-hour (Google Sheets' 08:00:00 = 8 AM)
+  const clock = (t) => { const s = String(t || '').trim().toLowerCase().replace(/\s+/g, ' '); let m = /^(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?\s*m?\.?$/.exec(s);
+    if (m) { let h = +m[1] % 12; if (m[3] === 'p') h += 12; const mi = +(m[2] || 0); return +m[1] <= 12 && mi < 60 ? [h, mi] : null; }
+    m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(s); return m && +m[1] < 24 && +m[2] < 60 ? [+m[1], +m[2]] : null; };
   const later = (t, mins) => { const x = t[0] * 60 + t[1] + mins; return [Math.min(23, Math.floor(x / 60)), x >= 1440 ? 59 : x % 60]; };
   const addDay = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); const t = new Date(y, m - 1, d + n); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
   const MONS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
