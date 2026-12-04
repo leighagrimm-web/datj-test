@@ -103,7 +103,7 @@ function noteKeyExpiry_(r) {
   } catch (e) {}
 }
 
-// ---------------------------------------------------------------- timing (the admin's Performance screen)
+// ---------------------------------------------------------------- timing (the admin's Site health screen)
 // var t = timer_(); … t.lap('Step'); … t.out() → { parts: [[step, ms]], total }
 function timer_() {
   var t0 = Date.now(), last = t0, parts = [];
@@ -492,7 +492,7 @@ function historySheet_() {
 function notePublish_(o, ok, version, bytes) {
   try { PropertiesService.getScriptProperties().setProperty('LAST_PUBLISH', JSON.stringify({ at: new Date().toISOString(), ms: o.total, steps: o.parts, ok: ok, version: version, kb: Math.round(bytes / 1024) })); } catch (e) {}
 }
-// Everything the admin's Performance screen shows besides its own load time (which the admin measures itself)
+// Everything the admin's Site health screen shows besides its own load time (which the admin measures itself)
 function perf_() {
   var p = PropertiesService.getScriptProperties(), j = function (k) { try { return JSON.parse(p.getProperty(k) || 'null'); } catch (e) { return null; } };
   var today = Utilities.formatDate(new Date(), 'America/Chicago', 'yyyy-MM-dd');

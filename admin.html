@@ -499,7 +499,7 @@
     { id: 'contact', label: 'Contact info & hours', short: 'Contact', g: 'Site setup' },
     { id: 'nav', label: 'Menu & header', short: 'Menu', g: 'Site setup' },
     { id: 'photos', label: 'Photos & videos', short: 'Photos', g: 'Site setup' },
-    { id: 'perf', label: 'Performance', short: 'Performance', g: 'Site setup' },
+    { id: 'perf', label: 'Site health', short: 'Site health', g: 'Site setup' },
     { id: 'access', label: 'Admin access', short: 'Access', g: 'Site setup', ownerOnly: true }
   ];
   // Who's signed in (from the server), and the helpers the owner lets into the admin
@@ -787,7 +787,7 @@
     { const d0 = performance.now(); render(); if (perfFirst) perfFirst.drawMs = Math.round(performance.now() - d0); }
   }
 
-  // ---------- Site setup → Performance ----------
+  // ---------- Site setup → Site health ----------
   // How long things take behind the scenes, so it's easy to see what's slow and why (same idea as Plum Perfect's).
   // The admin times its own opening here in the browser; the server times Publish and the 7am check (Code.gs perf_).
   let perfFirst = null, perfLatest = null, perfInfo = null, perfBusy = false, perfMeasuring = false;
@@ -806,7 +806,7 @@
   const JOBS = [['dailyHealthCheck', 'Daily check (GitHub key, video storage)', 'every morning at 7']];
   const GHJOBS = { 'Refresh class schedule from Studio Pro': 'Class schedule from Studio Pro (nightly)', 'Rebuild the studio calendar feed (studio.ics)': 'Studio calendar files', 'Rebuild the printable class schedule': 'Printable class schedule (PDF)' };
   function vPerf() {
-    const head = '<h1>Performance</h1><p class="lede">How long things take behind the scenes, and whether the automatic jobs are running. If something feels slow, take a screenshot of this page and send it to Leigha. The first open after an update is always slower.</p>';
+    const head = '<h1>Site health</h1><p class="lede">How long things take behind the scenes, and whether the automatic jobs are running. If something feels slow, take a screenshot of this page and send it to Leigha. The first open after an update is always slower.</p>';
     if (!ENV) return head + '<div class="note">These numbers come from the admin server, so they show on the test and live sites, not in this prototype.</div>';
     if (!perfInfo && !perfBusy) setTimeout(loadPerf, 0);
     const P = perfInfo || {}, f = perfFirst, l = perfLatest;

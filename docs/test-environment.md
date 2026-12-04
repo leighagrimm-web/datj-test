@@ -156,7 +156,7 @@ Properties: `CF_ACCOUNT_ID` (Cloudflare dashboard → the account's overview, ri
 only; copy it, don't paste it in chat). From the next morning the check reads the whole account's R2 usage this month
 and emails the owner + `ALERT_EMAILS` when storage passes 8 of the 10 free GB, uploads pass 800,000 of 1 million, or
 plays pass 8 of 10 million requests: the first day, then weekly while it stays over, then one "all clear". Without the
-two properties the R2 part is skipped. The latest numbers are kept in `R2_USAGE` for the admin's Performance screen.
+two properties the R2 part is skipped. The latest numbers are kept in `R2_USAGE` for the admin's Site health screen.
 
 To renew (about 5 minutes; needs Leigha's GitHub sign-in):
 1. github.com → Settings → Developer settings → Fine-grained tokens → open the datj token → **Regenerate token**
