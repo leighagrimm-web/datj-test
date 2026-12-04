@@ -37,7 +37,9 @@
   nav.side { background: #FFFFFF; border-right: 1px solid var(--line); padding: 18px 12px; }
   nav.side button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px; border: 0; background: none; cursor: pointer; font-size: 14px; border-left: 3px solid transparent; }
   nav.side button[aria-current="page"] { background: #EAF7F7; border-left-color: var(--teal); font-weight: 700; }
-  nav.side .grp { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mut); margin: 18px 12px 6px; }
+  nav.side .grp { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); font-weight: 800; margin: 14px 0 4px; padding: 16px 12px 0; border-top: 1px solid var(--line); }
+  nav.side .grp:first-child { border-top: 0; margin-top: 0; padding-top: 4px; }
+  .navlock { margin-left: auto; color: #8A918E; flex: 0 0 auto; }
   nav.side .soon { color: #9AA19E; cursor: default; }
   nav.side .soon em { font-style: normal; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; margin-left: auto; }
   main { padding: 32px 4vw 80px; max-width: 1180px; }
@@ -213,7 +215,9 @@
   .sheet .in { position: absolute; inset: 0 0 0 auto; width: min(360px, 100%); background: #FFFFFF; overflow-y: auto; padding: 8px 12px 40px; }
   .sheet .hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 6px; position: sticky; top: 0; background: #FFFFFF; }
   .sheet .hd b { font-size: 18px; }
-  .sheet .grp { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mut); margin: 18px 6px 4px; }
+  .sheet .grp { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); font-weight: 800; margin: 12px 0 2px; padding: 14px 6px 0; border-top: 1px solid var(--line); }
+  .sheet .grp:first-child { border-top: 0; margin-top: 0; padding-top: 4px; }
+  .sheet button.it { display: flex !important; align-items: center; gap: 10px; }
   .sheet button.it { display: block; width: 100%; text-align: left; padding: 13px 12px; border: 0; border-left: 3px solid transparent; background: none; font-size: 16px; cursor: pointer; }
   .sheet button.it[aria-current="page"] { background: #EAF7F7; border-left-color: var(--teal); font-weight: 700; }
   .tiles h2.tg { grid-column: 1 / -1; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mut); margin: 14px 0 0; font-weight: 600; }
@@ -480,13 +484,13 @@
     { id: 'banner', label: 'Top banner', short: 'Banner', g: 'Everyday', tab: 1 },
     { id: 'featured', label: 'Featured events', short: 'Featured', g: 'Everyday', tab: 1 },
     { id: 'calendar', label: 'Studio calendar', short: 'Calendar', g: 'Everyday', tab: 1 },
-    { id: 'emails', label: '✉️ Emails', short: 'Emails', g: 'Everyday' },
-    { id: 'season', label: '🌱 New season', short: 'New season', g: 'Once a season' },
+    { id: 'emails', label: 'Emails', short: 'Emails', g: 'Everyday' },
+    { id: 'season', label: 'New season', short: 'New season', g: 'Once a season' },
     { id: 'homepage', label: 'Homepage', short: 'Homepage', g: 'Pages' },
     { id: 'styles', label: 'Classes & dance styles', short: 'Styles', g: 'Pages' },
     { id: 'summer', label: 'Summer', short: 'Summer', g: 'Pages' },
     { id: 'company', label: 'Company', short: 'Company', g: 'Pages' },
-    { id: 'company2', label: '🔒 Company Central', short: 'Co. Central', g: 'Pages' },
+    { id: 'company2', label: 'Company Central', short: 'Co. Central', g: 'Pages', lock: true },
     { id: 'families', label: 'Current Families', short: 'Families', g: 'Pages' },
     { id: 'recital', label: 'Annual Performance', short: 'Performance', g: 'Pages' },
     { id: 'about', label: 'About & mission', short: 'About', g: 'Pages' },
@@ -514,7 +518,8 @@
   const go = (p) => { menuOpen = false; page = p; openItem = -1; confirmDel = -1; openCard = ''; delCard = ''; history.replaceState(null, '', '#' + p); render(); window.scrollTo(0, 0); };
 
   function navs() {
-    const btn = (p, cls) => '<button type="button" class="' + (cls || '') + '" data-go="' + p.id + '"' + (p.id === page ? ' aria-current="page"' : '') + '>' + esc(p.label) + '</button>';
+    const lockIc = '<svg class="navlock" aria-label="password-protected" role="img" width="13" height="13" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    const btn = (p, cls) => '<button type="button" class="' + (cls || '') + '" data-go="' + p.id + '"' + (p.id === page ? ' aria-current="page"' : '') + '><span>' + esc(p.label) + '</span>' + (p.lock ? lockIc : '') + '</button>';
     $('side').innerHTML = GROUPS.map(g => '<div class="grp">' + esc(g) + '</div>' + PAGES.filter(p => p.g === g && shown(p)).map(p => btn(p)).join('')).join('');
     const cur = PAGES.find(p => p.id === page) || PAGES[0], onTab = cur.tab;
     $('tabs').innerHTML = PAGES.filter(p => p.tab).map(p => '<button type="button" data-go="' + p.id + '"' + (p.id === page ? ' aria-current="page"' : '') + '>' + esc(p.short) + '</button>').join('')
@@ -1286,7 +1291,7 @@
     const aw = (days) => (days || []).map(d => d.label + ' ' + d.rows.filter(r => r.awards).map(r => r.perf).join('/')).join(' | '); if (aw(a) !== aw(b)) out.push('🏆 Awards times changed');
     if (!out.length) out.push('Details changed (venue, links, costumes or groups); the schedule itself is the same.');
     return '<b>What changed since last time (' + out.length + '):</b><ul style="margin: 6px 0 10px; padding-left: 18px;">' + out.slice(0, 40).map(x => '<li>' + esc(x) + '</li>').join('') + (out.length > 40 ? '<li>…and ' + (out.length - 40) + ' more</li>' : '') + '</ul><p style="margin: 0 0 10px;">These are in your draft only. Check the preview below, then Publish. <button type="button" class="btn ghost" data-compundo="1">Undo these updates</button></p>'; }
-  function compCheck() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; const url = draft.coEdit.sheet || draft.coEdit.compSheet; if (!url) { compMsg = 'Add the Company sheet link under 🌱 New season first.'; return render(); }
+  function compCheck() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; const url = draft.coEdit.sheet || draft.coEdit.compSheet; if (!url) { compMsg = 'Add the Company sheet link under New season first.'; return render(); }
     compMsg = 'Checking your Google Sheet…'; render();
     sheetTabs(url, ['Competitions', 'Routines', 'Groups', 'Arrival reminders'], n => NEED[n]).then(wb => {
       const rows = readSheet(wb.Sheets['Competitions'] || {}).filter(r => col(r, 'tab') || col(r, 'competition')); const crow = findCompRow(rows, c); const tab = crow ? (col(crow, 'tab') || col(crow, 'competition')) : '';
@@ -1298,7 +1303,7 @@
         compUndo = { id: c.id, before: before, existed: existed }; compMsg = compDiffHtml(before.days, c2.days) + compMsg; saveDraft(); render(); }); })
     .catch(e => { compMsg = esc((e && e.message) || 'Couldn’t reach the sheet.'); render(); }); }
   let calPending = null;
-  function calCheck() { if (!draft.calSheet) { calMsg = 'Add your calendar Google Sheet link under 🌱 New season first.'; return render(); } calMsg = 'Checking your Google Sheet…'; render();
+  function calCheck() { if (!draft.calSheet) { calMsg = 'Add your calendar Google Sheet link under New season first.'; return render(); } calMsg = 'Checking your Google Sheet…'; render();
     sheetTabs(draft.calSheet, ['Events'], () => 'what').then(wb => { const out = readEvents(wb); if (out.error) { calMsg = esc(out.error); return render(); }
       const key = (e) => String(e.title).trim().toLowerCase() + '|' + e.start; const cur = {}; draft.calendar.forEach(e => { cur[key(e)] = e; });
       const F = ['end', 'where', 'type', 'lock', 'hidden', 'iWhen', 'iWhere', 'iBody']; const add = [], chg = [], seen = {};
@@ -1495,7 +1500,7 @@
   // ---------- New season: everything that changes once a year, for the whole studio ----------
   // The sheet links are set here; the Calendar and Company Central screens keep their Check-for-updates buttons and an Open link.
   const openSheet = (u, label) => /^https:\/\/docs\.google\.com\//.test(u || '') ? '<a class="btn ghost" href="' + esc(u) + '" target="_blank" rel="noopener">' + (label || 'Open the sheet ↗') + '</a>' : '';
-  const toSeason = (has) => '<p class="hint" style="margin: 6px 0 0;">' + (has ? 'To use a different sheet, change the link under ' : 'Add the sheet’s link under ') + '<a href="#season" data-go="season" style="text-decoration: underline;">🌱 New season</a>.</p>';
+  const toSeason = (has) => '<p class="hint" style="margin: 6px 0 0;">' + (has ? 'To use a different sheet, change the link under ' : 'Add the sheet’s link under ') + '<a href="#season" data-go="season" style="text-decoration: underline;">New season</a>.</p>';
   function vSeason() {
     const card = (n, t, lede, body) => '<div class="panel" style="margin-bottom: 14px;"><div class="lbl" style="margin: 0 0 2px;">Step ' + n + '</div><h3 style="margin: 0 0 6px; font-size: 18px;">' + t + '</h3>' + (lede ? '<p class="lede" style="margin: 0 0 12px;">' + lede + '</p>' : '') + body + '</div>';
     const goBtn = (p, l) => '<button type="button" class="btn" data-go="' + p + '">' + l + ' →</button>';
@@ -1505,7 +1510,7 @@
     const clear = !ce ? '<p class="hint" style="margin: 0;">Loading the Company content… (or open Company Central once with the Company password).</p>'
       : newSeasonAsk ? '<p style="margin: 0 0 10px;"><b>Put away ' + nSched + ' competition schedule' + (nSched === 1 ? '' : 's') + ' and remove ' + past + ' past date' + (past === 1 ? '' : 's') + '?</b> Families stop seeing them after you Publish.</p><button type="button" class="btn primary" data-newseason="yes">Yes, clear last season</button> <button type="button" class="btn ghost" data-newseason="no">Cancel</button>'
       : '<button type="button" class="btn" data-newseason="ask">Clear last season</button>';
-    return '<h1>🌱 New season</h1><p class="lede">Everything that changes once a year, in order. Nothing goes live until you Publish, so you can set it all up ahead of time and publish once.</p>'
+    return '<h1>New season</h1><p class="lede">Everything that changes once a year, in order. Nothing goes live until you Publish, so you can set it all up ahead of time and publish once.</p>'
       + card(1, 'Clear last season', 'Puts away last season’s competition schedules and removes dates that already happened from the Studio calendar.', clear)
       + card(2, 'Studio calendar sheet', 'The Google Sheet with the season’s dates: sessions, breaks, events, competitions and the Annual Performance.',
           field('seasonCalSheet', 'Studio calendar sheet link', draft.calSheet || '', 400, { hint: 'After pasting a new sheet, go to Studio calendar and press Check for updates to bring its dates in.' }) + '<div class="row" style="margin-top: 4px; justify-content: flex-start; gap: 8px; flex-wrap: wrap;">' + openSheet(draft.calSheet) + goBtn('calendar', 'Studio calendar') + '</div>')
@@ -1532,7 +1537,7 @@
       + field('seasonTitle', 'Heading', S.title, 60) + field('seasonMsg', 'Message (one paragraph per line)', S.msg, 600, { area: true }) + '</div>'
       + '<div><div class="lbl">How it looks</div><div style="background: #FFFFFF; border: 1px solid var(--line); padding: 22px;"><div style="font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #555555;">Company Central</div><h3 style="font-size: 26px; letter-spacing: -0.03em; margin: 6px 0 10px;">' + esc(S.title) + '</h3>' + esc(S.msg).split('\n').filter(Boolean).map(x => '<p style="margin: 0 0 8px; color: #333333;">' + x + '</p>').join('') + '</div>'
       + '<p style="margin-top: 10px;"><a class="btn" href="company-families.html?preview=draft" target="_blank" rel="noopener">Preview Company Central ↗</a></p><p class="hint">Opens the page with your unpublished changes. Families see it only after you Publish.</p></div></div>'
-      + '<p class="hint" style="margin-top: 6px;">Setting up next season? Follow the steps under <a href="#season" data-go="season" style="text-decoration: underline;">🌱 New season</a>.</p></div>');
+      + '<p class="hint" style="margin-top: 6px;">Setting up next season? Follow the steps under <a href="#season" data-go="season" style="text-decoration: underline;">New season</a>.</p></div>');
     const head = '<h1>🔒 Company Central</h1><p class="lede">The page Company families open with the password: what’s next, competition schedules and costume checklists, the rehearsal calendar and the handbook.</p>';
     if (!co) return head + pwBox + (coBusy ? '<p class="lede">Loading the Company content…</p>' : openBox) + seasonBox + (coBusy || ENV ? '' : '<div class="note" style="margin-top: 14px;"><b>Prototype only:</b> this browser doesn’t know the Company password yet, so it can’t open the competition schedules, rehearsal calendar and handbook to edit. Enter it above once and they appear below; after that this browser remembers it. In the real admin (behind your login) everything shows right away.</div>');
     const R = co.rehearsals || [], up = R.filter(r => r.date >= todayISO);
