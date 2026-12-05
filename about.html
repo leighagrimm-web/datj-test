@@ -777,6 +777,11 @@ class Component extends DCLogic {
     const pick = (c) => () => this.setState({ plan: toggle(plan, c.id) });
     const TEAMS_ = ((this.state.lists || {}).teams || CONTENT0.lists.teams); const TEAMS = TEAMS_.map(x => x.t);
     const ti = this.state.team || 0;
+    // Each team's clip (Cloudflare) and full routine (YouTube). Set per team in the admin; until a team has been saved
+    // with these fields, the 2026–27 links below are used. A cleared field stays cleared.
+    const TEAMVID0 = { senior: ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-senior.mp4', 'https://youtu.be/lml7lxgu13g'], teen: ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-teen.mp4', 'https://youtu.be/oea6hyvX2XM'], junior: ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-junior.mp4', 'https://youtu.be/N5NmY4RZxC0'], intermediate: ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-intermediate.mp4', 'https://youtu.be/nzcK3_CGyF4'], petite: ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-petite.mp4', 'https://youtu.be/AW6MrbWzWMk'], 'hip hop': ['https://pub-c0562ffaf51b41cb9d38a654642ac1d5.r2.dev/web/company-hiphop.mp4', 'https://youtu.be/J7kUloGFbOQ'] };
+    const okUrl = (u) => /^https:\/\/[^\s"'<>]+$/.test(String(u || '').trim()) ? String(u).trim() : '';
+    const teamVid = (t) => { t = t || {}; const s = TEAMVID0[String(t.t || '').trim().toLowerCase()] || []; return { video: okUrl(t.video !== undefined ? t.video : s[0]), yt: okUrl(t.yt !== undefined ? t.yt : s[1]) }; };
     const goTeam = (i) => { this.setState({ team: (i + 6) % 6 }); if (this._timer) { clearInterval(this._timer); this._timer = setInterval(() => { if ((this.state.panel ?? -1) < 0 && !this.state.dp && !this.state.ev) this.setState({ team: ((this.state.team || 0) + 1) % 6 }); }, 10000); } };
     return {
       programs: (() => { const P0 = [
@@ -1161,7 +1166,8 @@ class Component extends DCLogic {
       weekLeft: (e) => { const w = e.currentTarget.closest('section').querySelector('.p-week'); if (w) w.scrollBy({ left: -w.clientWidth * 0.75, behavior: 'smooth' }); },
       weekRight: (e) => { const w = e.currentTarget.closest('section').querySelector('.p-week'); if (w) w.scrollBy({ left: w.clientWidth * 0.75, behavior: 'smooth' }); },
       weekScroll: (e) => { const el = e.currentTarget || e.target; const t = el && el.parentNode && el.parentNode.querySelector('.p-wthumb'); if (t && el.scrollWidth) { t.style.width = (el.clientWidth / el.scrollWidth * 100) + '%'; t.style.marginLeft = (el.scrollLeft / el.scrollWidth * 100) + '%'; } },
-      teams: TEAMS.map((n, i) => ({ name: n, num: String(i + 1).padStart(2, '0') + ' / 06 · Company', bg: i % 2 ? '#161616' : '#1C1C1C' })),
+      teams: TEAMS.map((n, i) => { const v = teamVid(TEAMS_[i]); return { name: n, num: String(i + 1).padStart(2, '0') + ' / 06 · Company', bg: i % 2 ? '#161616' : '#1C1C1C', on: i === ti ? '1' : '0',
+        hasVid: !!v.video, noVid: !v.video, video: v.video, poster: v.video.replace(/\.mp4(\?.*)?$/i, '.jpg'), vkey: 'tv|' + v.video, hasYt: !!v.yt, yt: v.yt }; }),
       carTrack: 'display: flex; height: 100%; transition: transform .6s ease; transform: translateX(-' + (ti * 100) + '%);',
       teamDots: TEAMS.map((n, i) => ({ label: n + ' Company', go: () => goTeam(i), style: 'width: ' + (i === ti ? '26px' : '8px') + '; height: 8px; padding: 0; border: 0; cursor: pointer; transition: width .3s; background: ' + (i === ti ? '#00ADB5' : 'rgba(255,255,255,0.5)') + ';' })),
       teamBtns: TEAMS.map((n, i) => ({ name: n, open: () => this.setState({ panel: i }) })),
@@ -1305,6 +1311,14 @@ class Component extends DCLogic {
         v.addEventListener('timeupdate', ok); v.addEventListener('playing', ok);
         v.addEventListener('pause', () => { v._moving = false; }); }
     });
+    // Team clips: only the slide that's showing plays, and only while it's on screen (muted, looping). Others pause.
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tvSync = () => root.querySelectorAll('video[data-tvid]').forEach(v => { const s = v.closest('[data-on]'); const on = !calm && !document.hidden && v._vis !== false && s && s.getAttribute('data-on') === '1';
+      if (on && v.paused) { v.preload = 'auto'; try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else if (!on && !v.paused) v.pause(); });
+    root.querySelectorAll('video[data-tvid]').forEach(v => { if (v.dataset.ready) return; v.dataset.ready = '1'; v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      if ('IntersectionObserver' in window) { v._vis = false; new IntersectionObserver((es) => { v._vis = es[es.length - 1].isIntersecting; window.__tvSync && window.__tvSync(); }, { threshold: 0.3 }).observe(v); } });
+    if (!window.__tvSync) document.addEventListener('visibilitychange', () => window.__tvSync && window.__tvSync());
+    window.__tvSync = tvSync; tvSync();
     const now = Array.from(root.querySelectorAll('input, select, textarea'));
     if (now.length === saved.length) now.forEach((i, k) => { if (saved[k] && savedK[k] === fkey(i) && i.type !== 'password') i.value = saved[k]; });
     // keep the page where it was: hold the section being used still on screen

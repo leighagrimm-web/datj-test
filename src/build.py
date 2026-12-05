@@ -135,6 +135,14 @@ runtime = r'''
         v.addEventListener('timeupdate', ok); v.addEventListener('playing', ok);
         v.addEventListener('pause', () => { v._moving = false; }); }
     });
+    // Team clips: only the slide that's showing plays, and only while it's on screen (muted, looping). Others pause.
+    const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tvSync = () => root.querySelectorAll('video[data-tvid]').forEach(v => { const s = v.closest('[data-on]'); const on = !calm && !document.hidden && v._vis !== false && s && s.getAttribute('data-on') === '1';
+      if (on && v.paused) { v.preload = 'auto'; try { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else if (!on && !v.paused) v.pause(); });
+    root.querySelectorAll('video[data-tvid]').forEach(v => { if (v.dataset.ready) return; v.dataset.ready = '1'; v.muted = true; v.defaultMuted = true; v.playsInline = true;
+      if ('IntersectionObserver' in window) { v._vis = false; new IntersectionObserver((es) => { v._vis = es[es.length - 1].isIntersecting; window.__tvSync && window.__tvSync(); }, { threshold: 0.3 }).observe(v); } });
+    if (!window.__tvSync) document.addEventListener('visibilitychange', () => window.__tvSync && window.__tvSync());
+    window.__tvSync = tvSync; tvSync();
     const now = Array.from(root.querySelectorAll('input, select, textarea'));
     if (now.length === saved.length) now.forEach((i, k) => { if (saved[k] && savedK[k] === fkey(i) && i.type !== 'password') i.value = saved[k]; });
     // keep the page where it was: hold the section being used still on screen
