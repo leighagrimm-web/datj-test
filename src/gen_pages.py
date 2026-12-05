@@ -241,8 +241,7 @@ summer_admin = f'''<div style="display: flex; align-items: center; justify-conte
 summer = f'''
   <sc-if value="{{{{summerOn}}}}" hint-placeholder-val="{{{{ true }}}}">
 {section('summer', 'teal', 'Summer · July', 'Summer session<br>&amp; <em style="' + GE + '">intensives.</em>', 'Its own schedule, separate from the school year.',
-    dcards('summer', 3, 'teal')
-    + '<div style="margin-top: 16px;">' + ph('Summer dates, times and prices come from the summer session in Studio Pro.') + '</div>')}
+    dcards('summer', 3, 'teal'))}
   </sc-if>
   <sc-if value="{{{{summerOff}}}}" hint-placeholder-val="{{{{ false }}}}">
     <div style="padding: 26px 8vw; background: #F2F2F2; color: #555555; font-size: 12px; text-align: center;">Summer is switched off in the admin, so this section is hidden from families.</div>
@@ -251,8 +250,8 @@ styles = dcards('styles', 4, 'dark')
 page('Classes', 'Classes', hero('Classes', 'Find your<br>' + em('class.'), 'Ballet, jazz, tap, hip hop, breaking, acro and more, for ages 18 months to adult.',
                                 (('Schedule', '#schedule'), ('Plan your week', '#week'), ('Summer Session', '#summer'), ('Styles', '#styles'))) +
      section('schedule', 'white', 'Fall – Spring schedule', 'The full<br><em style="' + GE + '">schedule.</em>', 'Pulled from Studio Pro, so it’s always current.',
-             summer_admin + filters + sched + '<div style="margin-top: 18px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;"><a href="{{T.schedulePdf}}" target="_blank" rel="noopener" style="' + BTN + ' display: inline-flex; background: #111111; color: #FFFFFF;">Download printable schedule (PDF) ↓︎</a><div style="flex: 1; min-width: 240px;">' + ph('Real classes from Studio Pro. Prices are estimated from class length, and the printable PDF is still the sample one.') + '</div></div>') +
-     section('week', 'white', 'Plan your week', 'The full<br><em style="' + GE + '">week.</em>', 'Every class, Monday to Sunday. Pick ages, styles and teachers, then tap classes to plan a multi-class week.', week + '<div style="margin-top: 18px;">' + ph('Real classes and ages from Studio Pro. Teachers were copied from Studio Pro’s Classes page (Session 2), since the public schedule doesn’t include them. Company and events stay in the parent portal.') + '</div>') +
+             summer_admin + filters + sched + '<div style="margin-top: 18px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;"><a href="{{T.schedulePdf}}" target="_blank" rel="noopener" style="' + BTN + ' display: inline-flex; background: #111111; color: #FFFFFF;">Download printable schedule (PDF) ↓︎</a></div>') +
+     section('week', 'white', 'Plan your week', 'The full<br><em style="' + GE + '">week.</em>', 'Every class, Monday to Sunday. Pick ages, styles and teachers, then tap classes to plan a multi-class week.', week) +
      summer +
      section('styles', 'dark', 'Styles', 'Different ways<br>to ' + em('dance.'), 'Tap a style for more.', styles), 4300)
 
@@ -340,7 +339,7 @@ page('Families', 'Current Families', hero('Current families', 'Everything<br>in 
                                          (('Calendar', '#calendar'), ('Dress code', '#dress'), ('Recital', '#recital'), ('Company families', 'H-CompanyHub.dc.html')), portal=True) +
      '<section id="absence" style="padding: 28px 8vw; background: #00ADB5; color: #000000;"><div class="p-absence" style="display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;"><div><b style="display: block; font-size: 24px; letter-spacing: -0.035em;">Missing class?</b><span style="font-size: 14px; line-height: 1.6;">{{T.absenceNote}}</span></div><div><a href="{{absenceHref}}" target="_blank" rel="noopener" style="display: inline-flex; padding: 16px 20px; background: #000000; color: #FFFFFF; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; white-space: nowrap;">{{absenceLabel}}</a><sc-if value="{{hasAbsenceSteps}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; margin-top: 8px;">{{absenceSteps}}</span></sc-if></div></div></section>' +
      section('calendar', 'white', 'Studio calendar', 'Important<br><em style="' + GE + '">dates.</em>', 'Session dates, closures and events in one list.',
-             cal_filters + cal + '<div style="margin-top: 18px;">' + ph('Brittany adds a date once in the admin and it shows here and on the homepage. Idea for later: a “Subscribe” button so dates land in parents’ phone calendars.') + '</div>') +
+             cal_filters + cal) +
      section('dress', 'dark', 'Dress code', 'What to<br>' + em('wear.'), 'One card per style. Short and scannable.', dress) +
      section('recital', 'teal', 'Recital', 'Annual Performance<br><em style="' + GE + '">info.</em>', '14th Annual Performance: May 22–23, with dress rehearsals May 19–21.', recital) +
      section('company', 'white', 'For Company parents', 'Company<br><em style="' + GE + '">families.</em>', 'Rehearsals, competition schedules, costume checklists, fees and forms now live on Company Central.', '<a href="H-CompanyHub.dc.html" style="display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 24px; margin-bottom: 18px; background: #111111; color: #FFFFFF;"><span><b style="display: block; font-size: 22px; letter-spacing: -0.03em;">🔒 Company Central</b><span style="font-size: 13px; color: #AEB8B3;">Rehearsal calendar, competition schedules, costume checklists, what to wear and every form. Password in your welcome email.</span></span><span style="font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; color: #00ADB5; white-space: nowrap;">Open →︎</span></a>' +
