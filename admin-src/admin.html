@@ -416,12 +416,14 @@
   const DESTS = [
     ['Classes', [['classes', 'Classes page'], ['classes#schedule', 'Class schedule'], ['classes?ages=tots,pre#schedule', 'Class schedule: ages 18 mo–5'], ['classes?ages=kids,tween#schedule', 'Class schedule: ages 6–12'], ['classes?ages=teen#schedule', 'Class schedule: teens'], ['classes?ages=adult#schedule', 'Class schedule: adults'], ['classes#week', 'Plan your week'], ['classes#styles', 'Dance styles'], ['classes#summer', 'Summer Session']]],
     ['Free trial', [['trial', 'Book a free trial (opens the form)']]],
-    ['Pricing', [['pricing', 'Pricing page'], ['pricing#tuition', 'Tuition'], ['pricing#fees', 'Discounts & fees'], ['pricing#recital', 'Annual Performance (fees)'], ['pricing#policies', 'Policies']]],
-    ['Company', [['company', 'Company info'], ['company#teams', 'Company teams'], ['company#auditions', 'Auditions'], ['company#competitions', 'Competition schedule']]],
-    ['Current Families', [['families', 'Current Families page'], ['families#recital', 'Performance info'], ['families#calendar', 'Studio calendar'], ['families#dress', 'Dress code'], ['companyhub', '🔒 Company Central']]],
-    ['About', [['about', 'About the studio'], ['about#instructors', 'Instructors'], ['about#visit', 'Visit & address'], ['scholarship', 'Light On Stage Scholarship']]],
+    ['Pricing', [['pricing', 'Pricing page'], ['pricing#sessions', 'Session dates'], ['pricing#tuition', 'Tuition'], ['pricing#fees', 'Discounts & fees'], ['pricing#recital', 'Annual Performance fees'], ['pricing#policies', 'Policies']]],
+    ['Company', [['company', 'Company info'], ['company#about-company', 'The program'], ['company#teams', 'Company teams'], ['company#auditions', 'Auditions'], ['company#competitions', 'Competition schedule']]],
+    ['Current Families', [['families', 'Current Families page'], ['families#absence', 'Report an absence'], ['families#calendar', 'Studio calendar'], ['families#dress', 'Dress code'], ['families#recital', 'Annual Performance (recital info)'], ['families#help', 'Need help? (contact)']]],
+    ['Company Central 🔒', [['companyhub', 'Company Central'], ['companyhub#next', 'What’s next'], ['companyhub#competitions', 'Competition schedules'], ['companyhub#rehearsals', 'Rehearsal schedule'], ['companyhub#handbook', 'Company handbook']]],
+    ['About', [['about', 'About the studio'], ['about#story', 'Our story'], ['about#mission', 'Mission'], ['about#instructors', 'Instructors'], ['about#visit', 'Visit & address'], ['scholarship', 'Light On Stage Scholarship'], ['scholarship#give', 'Light On Stage: donate']]],
     ['Shop', [['shop', 'Gift Cards & Shop'], ['shop#gift', 'Gift cards'], ['shop#merch', 'Holiday merch']]],
-    ['Other', [['home', 'Homepage'], [PORTAL, 'Parent Portal (Studio Pro)'], ['custom', 'Another website…']]]
+    ['Homepage', [['home', 'Homepage'], ['home#start', 'Getting started'], ['home#find', 'Find the right class'], ['home#upcoming', 'Upcoming dates'], ['home#contact', 'Questions? (contact)']]],
+    ['Other', [ [PORTAL, 'Parent Portal (Studio Pro)'], ['custom', 'Another website…']]]
   ];
   const destName = (v) => { for (const g of DESTS) for (const d of g[1]) if (d[0] === v) return d[1]; return v ? 'Another website' : 'Nothing'; };
   const isKnown = (v) => DESTS.some(g => g[1].some(d => d[0] === v && v !== 'custom'));
