@@ -806,6 +806,13 @@
     const saved = read(DRAFT); draft = saved ? pick(saved) : clone(live);
     // Photos that still load from the old Wix site have copies on this site now (images/wix/); the next Publish switches to them
     { const t = JSON.stringify(draft), t2 = t.replace(/https:\/\/static\.wixstatic\.com\/media\/([0-9a-f]{6}_[0-9a-f]{32})~mv2\.[a-z]+\/v1\/fill\/[^"\s)]*/g, 'images/wix/$1.jpg'); if (t2 !== t) { draft = JSON.parse(t2); saveDraft(); } }
+    // Photos from her current site for the empty spots (the studio, the company group, the Little Movers and Dance Styles cards).
+    // Added to the draft once; the next Publish puts them on the site. A spot she's already filled, or removes later, is left alone.
+    if (!(live.photos || {})._wix1) { const W = 'images/wix/e1b06b_', F = { studio: W + '1d5758bdd30e4a3bbc36fef7d01ed2bf.jpg', company: W + '2078982f73974a03a0fba424e847a957.jpg' },
+        CARD = { 'little movers': W + 'f62c4761ed294946896f563e4cae9d39.jpg', 'dance styles': W + '8be6d241441645bfb7fee47470de8141.jpg' };
+      draft.photos = draft.photos || {}; if (!draft.photos._wix1) { Object.keys(F).forEach(k => { if (!draft.photos[k]) draft.photos[k] = F[k]; });
+        ((draft.home || {}).programs || []).forEach(c => { const u = CARD[String(c.title || '').trim().toLowerCase()]; if (u && !c.photo) c.photo = u; });
+        draft.photos._wix1 = 1; saveDraft(); } }
     if (saved && read(DRAFT_BASE) != null && read(DRAFT_BASE) < serverVer) notice('You have unpublished changes on this device from before version ' + serverVer + ' was published. Check them in the preview before you publish, or press Discard to start from the live version.');
     { const d0 = performance.now(); render(); if (perfFirst) perfFirst.drawMs = Math.round(performance.now() - d0); }
   }
