@@ -1180,7 +1180,7 @@
       preview: c.prev ? rowPreview(c.prev) : cardPreview(c.theme), newItem: () => Object.assign({}, CARDF, c.newItem || {}), fields: c.fields }); };
   const TXT = {
     introBody: ['Homepage intro (under “Make room for possibility”)', 400, true], story: ['The studio story', 900, true],
-    companyIntro: ['What Company is', 600, true], auditions: ['Auditions, short version', 200, true], auditionsMore: ['Auditions, more details', 1200, true, 'Opens from the More details button. Start a line with “- ” for a bullet.'],
+    companyIntro: ['What Company is', 600, true], auditions: ['Paragraph', 200, true], auditionsMore: ['More details (the side panel)', 1200, true, 'Opens from the Audition details button. Start a line with “## ” for a heading like When, and “- ” for a bullet.'],
     address: ['Address', 80], phone: ['Phone', 20], email: ['Email', 60], hours: ['Front desk hours', 200, true],
     perfNote: ['Annual Performance line on the Pricing page', 240, true], schedulePdf: ['Printable schedule (PDF link)', 400, false, 'The “Download the schedule” button on the Classes page. Leave it as DATJ_Class_Schedule.pdf: that PDF rebuilds itself every night from Studio Pro.'],
     facebook: ['Facebook link', 200], instagram: ['Instagram link', 200], giftAmounts: ['Gift card amounts', 60, false, 'Separate with commas, e.g. $25, $50, $100. “Custom” is added after them.'],
@@ -1206,11 +1206,10 @@
         + sec('Summer cards', '', cList('summer'))
         + sec('After February 1: no new school-year enrollments', 'While the dancers learn their Annual Performance routines, the Classes page shows this notice, marks school-year classes “Full for the year” and takes them out of the free-trial picker. Summer classes and the classes listed below stay open.', '<div class="panel">' + tfield('enrollCutoff') + tfield('enrollReopen') + tfield('enrollOpenKeywords') + tfield('enrollCutoffNote') + '</div>'); },
     company: () => '<h1>Company</h1><p class="lede">The Company page: what it is, the teams, auditions and the competition schedule.</p>'
-      + sec('Auditions', 'The Auditions section on the Company page: the dates, and a sign-up button that opens the Google Form.', '<div class="panel">' + tfield('auditionDates') + tfield('auditionFormUrl') + tfield('auditionSignupUntil') + tfield('auditionFormLabel') + '</div>')
       + '<div class="panel">' + tfield('companyIntro') + '</div>'
+      + sec('Auditions', 'Everything in the Auditions section of the Company page: the paragraph, the dates, the More details panel and the sign-up button.', '<div class="panel">' + tfield('auditions') + tfield('auditionDates') + tfield('auditionsMore') + '<div class="lbl" style="margin: 18px 0 4px;">Sign-up button</div>' + tfield('auditionFormUrl') + tfield('auditionSignupUntil') + tfield('auditionFormLabel') + '<div class="note" style="margin-top: 14px;"><b>Changed the dates or details?</b> The Studio calendar keeps its own copy, so update the matching dates there too: New Member Company Auditions, the sign-up deadline, and Returning Company Member Auditions. Tip: instead of copying the details, give those calendar dates a button that links to Company → Auditions.</div>' + '<div class="row" style="justify-content: flex-start; margin-top: 10px;"><button type="button" class="btn" data-go="calendar">Open the Studio calendar →</button></div></div>')
       + sec('Teams', 'Tap a team to change its name, details or team photo.', cList('teams'))
       + sec('Rosters', 'Pick a team, then add its dancers. Families see them when they open the team.', rosterEditor())
-      + sec('Auditions', '', '<div class="panel">' + tfield('auditions') + tfield('auditionsMore') + '</div>')
       + sec('Competition schedule', 'The list on the Company page fills in from the competition dates in Company Central, in date order.', '<a class="btn" href="#company2" data-go="company2">Edit competition dates in Company Central →</a>'),
     families: () => '<h1>Current Families</h1><p class="lede">Dress code on the Current Families page, plus the link to Company Central. The homepage quick links are on the Homepage screen.</p>'
       + sec('Report an absence', 'The teal bar at the top of Current Families. Its button opens the Parent Portal.', '<div class="panel">' + tfield('absenceNote') + tfield('absenceSteps') + tfield('absenceStepsWeb') + '</div>') + sec('Dress code', '', cList('dress')) + sec('Company families', 'The Company section on this page is now one link to Company Central, where rehearsals, competitions, costumes and the handbook live.', '<button type="button" class="btn" data-go="company2">Open Company Central</button>'),
@@ -1584,7 +1583,8 @@
       + card(4, 'Company sheet', 'Rehearsals, days off, groups, routines and each competition’s schedule, all in one sheet. Company Central and every subscribed dancer calendar read it.', coLink)
       + card(5, 'Season passwords', 'Give families the new passwords at the start of the season. Each new one goes live when you Publish.', pwPanel('company') + '<div style="height: 10px;"></div>' + pwPanel('recital'))
       + card(6, 'Company Central', 'Add the new competitions and conventions, update the handbook, highlights and “Season ends on”, then turn the Between seasons page Off.', goBtn('company2', 'Company Central'))
-      + card(7, 'Publish', 'Check the site with Preview, then Publish once everything above is ready.', '');
+      + card(7, 'Auditions', 'New audition dates, the paragraph, More details and the sign-up form. Then update the matching audition dates in the Studio calendar, which keep their own copy.', '<div class="row" style="justify-content: flex-start; gap: 8px; flex-wrap: wrap;">' + goBtn('company', 'Company → Auditions') + goBtn('calendar', 'Studio calendar') + '</div>')
+      + card(8, 'Publish', 'Check the site with Preview, then Publish once everything above is ready.', '');
   }
   let newSeasonAsk = false;
   function vCompany() {
