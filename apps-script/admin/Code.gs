@@ -532,7 +532,7 @@ function perf_() {
 // ---------------------------------------------------------------- Publish writes back to the sheets
 // The admin is where Brittany edits, so Publish keeps her two Google Sheets matching it (Publish wins a clash):
 //  - Studio calendar sheet, Events tab: every date, rewritten from the admin when the admin's dates changed since the last
-//    Publish. The rows it replaces are first copied to an "Events backup" tab. Locked or Company-only dates keep their
+//    Publish. The rows it replaces are first copied to a gray "Backup (don’t edit)" tab (it warns before anyone types in it). Locked or Company-only dates keep their
 //    private details out of the sheet (title and date only), the same rule as the sheet's own instructions.
 //  - Company sheet: a competition added in the admin gets a row on the Competitions tab and its own schedule tab (copied
 //    from an existing one); a renamed one gets its name updated. A deleted one is left alone (its tab may hold a schedule).
@@ -576,13 +576,16 @@ function syncCalSheet_(full) {
   var newKeys = {}; rows.forEach(function (r) { newKeys[key(r)] = 1; });
   var gone = old.filter(function (r) { return !/^example:/i.test(String(r[H.indexOf('what')]).trim()) && !newKeys[key(r)]; }).map(function (r) { return String(r[H.indexOf('what')]).trim() + ' (' + isoOf_(r[H.indexOf('start')], tz) + ')'; });
   // A copy of what was there, so nothing replaced is lost
-  var bk = ss.getSheetByName('Events backup') || ss.insertSheet('Events backup');
+  // Gray, last, and "Are you sure?" before typing, so nobody edits it by mistake (Publish rewrites it every time)
+  var BK = 'Backup (don’t edit)', bk = ss.getSheetByName(BK) || ss.getSheetByName('Events backup') || ss.insertSheet(BK, ss.getSheets().length);
+  try { if (bk.getName() !== BK) bk.setName(BK); bk.setTabColor('#9E9E9E');
+    if (!bk.getProtections(SpreadsheetApp.ProtectionType.SHEET).length) bk.protect().setDescription('Publish rewrites this tab. Edit the Events tab instead.').setWarningOnly(true); } catch (e) {}
   bk.clearContents(); bk.getRange(1, 1).setValue('The Events tab as it was before the admin’s Publish on ' + Utilities.formatDate(new Date(), 'America/Chicago', 'MMM d, yyyy h:mm a') + '. Copy rows back from here if something was replaced by mistake.');
   if (data.length) bk.getRange(2, 1, data.length, width).setValues(data);
   var last = sh.getLastRow();
   if (last > hi + 1) sh.getRange(hi + 2, 1, last - hi - 1, width).clearContent();
   if (rows.length) sh.getRange(hi + 2, 1, rows.length, width).setValues(rows);
-  return 'Studio calendar sheet: ' + cal.length + ' dates written.' + (gone.length ? ' Replaced or removed there (a copy is on its “Events backup” tab): ' + gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' and ' + (gone.length - 8) + ' more' : '') + '.' : '');
+  return 'Studio calendar sheet: ' + cal.length + ' dates written.' + (gone.length ? ' Replaced or removed there (a copy is on its “Backup (don’t edit)” tab): ' + gone.slice(0, 8).join(', ') + (gone.length > 8 ? ' and ' + (gone.length - 8) + ' more' : '') + '.' : '');
 }
 function compName_(title) { return String(title || '').replace(/^Competition:\s*/i, '').replace(/\s*\(.*\)\s*$/, '').trim(); }
 function normName_(t) { return String(t || '').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, ''); }
