@@ -1148,7 +1148,7 @@
       + listEditor({ key: 'feat', noun: 'a featured event', get: () => draft.featured, thumb: f => f.photo, title: f => (f.emoji ? f.emoji + ' ' : '') + (f.title || 'New featured event'), sub: f => (f.showFrom ? fmtRange(f.showFrom, f.hideAfter) : 'No dates yet') + (f.when ? ' · ' + f.when : ''),
         flag: featState, preview: featPreview, newItem: () => ({ title: '', emoji: '', pill: '', when: '', desc: '', photo: '', btn: 'Learn more', link: '', showFrom: todayISO, hideAfter: '', showPill: true, showStrip: true }),
         fields: [{ k: 'title', label: 'Title', max: 40 }, { k: 'emoji', label: 'Emoji', max: 4, opt: true, ph: '🎃' }, { k: 'pill', label: 'Corner pill text', max: 40, hint: 'Short: what + when, e.g. “Halloween Party · Oct 30 · Sign up”.' },
-          { k: 'when', label: 'Date line', max: 50, ph: 'e.g. Fri, Oct 30 · 5–7 pm' }, { k: 'desc', label: 'Short description', max: 200, area: true }, { k: 'photo', label: 'Photo (homepage strip)', type: 'photo', pos: [['Laptop', 120, 88], ['Phone', 100, 100]] },
+          { k: 'when', label: 'Date line', max: 50, ph: 'e.g. Fri, Oct 30 · 5–7 pm' }, { k: 'desc', label: 'Short description', max: 200, area: true }, { k: 'photo', label: 'Photo (homepage strip)', type: 'photo', pos: [['Laptop', 120, 88], ['Phone', 120, 80]] },
           { k: 'btn', label: 'Button text', max: 20 },
           { k: 'signup', label: 'The pill and button open a sign-up panel', type: 'check', hint: 'For things like the Halloween party: current families go to the Parent Portal, guests use the sign-up form. Leave off to link to a page instead.' },
           { k: 'link', label: 'Otherwise, the pill and button go to', type: 'link' },
