@@ -432,6 +432,17 @@
       + DESTS.map(g => '<optgroup label="' + esc(g[0]) + '">' + g[1].map(d => '<option value="' + esc(d[0]) + '"' + ((custom ? d[0] === 'custom' : d[0] === value) ? ' selected' : '') + '>' + esc(d[1]) + '</option>').join('') + '</optgroup>').join('') + '</select>'
       + (custom ? '<input type="url" id="' + id + '-url" value="' + esc(isKnown(value) ? '' : value) + '" placeholder="https://…" style="display: block; width: 100%; padding: 12px; border: 1px solid #C9CDCB; margin-top: 8px; font-size: 15px;">' : '')
       + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</label>'; };
+  // A page picker with a "No button" choice, for buttons under calendar details
+  const btnPick = (id, label, value) => { const custom = customOpen[id] || (!!value && !isKnown(value));
+    return '<label class="field" for="' + id + '"><span class="row"><span>' + esc(label) + '</span></span><select class="pick" id="' + id + '"><option value=""' + (!value && !custom ? ' selected' : '') + '>No button</option>'
+      + DESTS.map(g => '<optgroup label="' + esc(g[0]) + '">' + g[1].map(d => '<option value="' + esc(d[0]) + '"' + ((custom ? d[0] === 'custom' : d[0] === value) ? ' selected' : '') + '>' + esc(d[1]) + '</option>').join('') + '</optgroup>').join('') + '</select>'
+      + (custom ? '<input type="url" id="' + id + '-url" value="' + esc(isKnown(value) ? '' : value) + '" placeholder="https://…" style="display: block; width: 100%; padding: 12px; border: 1px solid #C9CDCB; margin-top: 8px; font-size: 15px;">' : '') + '</label>'; };
+  const BTNRE = /^\[([^\]]+)\]\(([^)]*)\)$/;
+  const BODYBTN = new WeakMap();
+  const bodyState = (it) => { let st = BODYBTN.get(it); if (st && st.src === it.iBody) return st;
+    const text = [], btns = []; String(it.iBody || '').split(/\n\s*\n/).forEach(par => { const lines = par.split('\n'), keep = []; lines.forEach(l => { const m = BTNRE.exec(l.trim()); if (m) btns.push({ t: m[1], u: m[2] }); else keep.push(l); }); if (keep.join('\n').trim()) text.push(keep.join('\n').trim()); });
+    while (btns.length < 2) btns.push({ t: '', u: '' }); st = { text: text.join('\n\n'), btns: btns, src: it.iBody }; BODYBTN.set(it, st); return st; };
+  const bodyJoin = (it, st) => { it.iBody = [st.text.trim()].concat(st.btns.filter(b => b.t.trim() && b.u).map(b => '[' + b.t.trim().replace(/[\[\]]/g, '') + '](' + b.u + ')')).filter(Boolean).join('\n\n'); st.src = it.iBody; };
   // select + optional URL box -> value
   const bindPicker = (id, set, after) => { const sel = $(id); if (!sel) return;
     sel.addEventListener('change', () => { if (sel.value === 'custom') { customOpen[id] = true; set(''); saveDraft(); render(); const u = $(id + '-url'); if (u) u.focus(); return; } customOpen[id] = false; set(sel.value); saveDraft(); render(); });
@@ -1008,6 +1019,11 @@
   // Same words families see in the calendar filters
   const TYPE_LABEL = { Closure: 'Closures', Event: 'Events', Session: 'Session dates', Recital: 'Recital', Company: 'Company' };
   function fieldFor(f, it) { const id = 'lf-' + f.k;
+    if (f.type === 'body') { const st = bodyState(it);
+      return field(id, f.label, st.text, f.max, { area: true, optional: true, hint: f.hint })
+        + [0, 1].map(n => '<div class="panel" style="padding: 12px 14px; margin: 0 0 12px;"><div class="lbl" style="margin: 0 0 6px;">Button ' + (n + 1) + ' under the details <span class="count">(optional)</span></div>'
+          + field(id + '-b' + n + 't', 'Button text', st.btns[n].t, 30, { ph: n ? 'e.g. Directions' : 'e.g. Audition details' })
+          + btnPick(id + '-b' + n, 'The button goes to', st.btns[n].u) + (st.btns[n].u && !st.btns[n].t.trim() ? '<div class="hint" style="color: #B45309;">Add the button text, or it won’t show.</div>' : '') + '</div>').join(''); }
     if (f.type === 'link') return linkPicker(id, f.label, it[f.k], f.hint);
     if (f.type === 'date') return '<label class="field" for="' + id + '"><span class="row"><span>' + esc(f.label) + (f.opt ? ' <span class="count">(optional)</span>' : '') + '</span></span><input type="date" id="' + id + '" value="' + esc(it[f.k]) + '" style="display: block; width: 100%; max-width: 240px; padding: 11px; border: 1px solid #C9CDCB; font-size: 15px; background: #FFFFFF;">' + (f.hint ? '<div class="hint">' + f.hint + '</div>' : '') + '</label>';
     if (f.type === 'dropdown') return '<label class="field" for="' + id + '"><span class="row"><span>' + esc(f.label) + '</span></span><select id="' + id + '" style="width: 100%; padding: 12px; font: inherit; border: 1px solid var(--line); background: #FFFFFF;">' + f.opts.map(o => '<option value="' + esc(o) + '"' + (String(it[f.k] || '') === o ? ' selected' : '') + '>' + esc((f.labels || {})[o] || o) + '</option>').join('') + '</select>' + (f.hint ? '<span class="hint">' + f.hint + '</span>' : '') + '</label>';
@@ -1033,6 +1049,10 @@
     if (!openCard) return; const [key, si] = openCard.split(':'), cfg = LISTS[key]; if (!cfg) return; const i = +si, it = cfg.get()[i]; if (!it) return;
     const up = () => { const el = $('pv-' + key); if (el) el.innerHTML = cfg.preview(it, i); };
     cfg.fields.forEach(f => { const id = 'lf-' + f.k;
+      if (f.type === 'body') { const st = bodyState(it);
+        bind(id, f.max, v => { st.text = v; bodyJoin(it, st); it.tbc = false; }, up);
+        [0, 1].forEach(n => { bind(id + '-b' + n + 't', 30, v => { st.btns[n].t = v; bodyJoin(it, st); }, up); bindPicker(id + '-b' + n, v => { st.btns[n].u = v; bodyJoin(it, st); }, up); });
+        return; }
       if (f.type === 'link') bindPicker(id, v => { it[f.k] = v; it.tbc = false; }, up);
       else if (f.type === 'dropdown') { const el = $(id); if (el) el.addEventListener('change', () => { it[f.k] = el.value; saveDraft(); render(); }); }
       else if (f.type === 'date') { const el = $(id); if (el) el.addEventListener('change', () => { it[f.k] = el.value; it.tbc = false; if (cfg.sort) { cfg.sort(); openCard = key + ':' + cfg.get().indexOf(it); } saveDraft(); render(); }); }
@@ -1099,7 +1119,7 @@
         fields: [{ k: 'title', label: 'What', max: 40 }, { k: 'start', label: 'Date (or first day)', type: 'date' }, { k: 'end', label: 'Last day', type: 'date', opt: true, hint: 'Only for things that last more than a day, like a break.' }, { k: 'where', label: 'Where or note', max: 30, opt: true, ph: 'e.g. Studio closed' }, { k: 'type', label: 'Shows under', type: 'select', opts: TYPES, labels: TYPE_LABEL },
           { k: 'iWhen', label: 'Details: time', max: 120, opt: true, ph: 'e.g. Sat, Nov 14 · Call time 4:15 PM · Game 5:00 PM' },
           { k: 'iWhere', label: 'Details: address', max: 120, opt: true },
-          { k: 'iBody', label: 'Details', max: 3000, area: true, opt: true, hint: 'Opens when families tap the date. First line: a short summary. Then “## What to wear” for a heading, “- ” for each point, and [Buy tickets](https://…) for a button.' },
+          { k: 'iBody', type: 'body', label: 'Details', max: 3000, hint: 'Opens when families tap the date. First line: a short summary. Then “## What to wear” for a heading and “- ” for each point. Buttons go in the boxes below.' },
           { k: 'lock', label: 'Company families only: details need the Company password', type: 'check', hint: 'The date still shows on the public calendar. Times, costs and addresses stay behind the password.' },
           { k: 'hidden', label: 'Only on Company Central, not the public calendar', type: 'check' }] }); }
 
@@ -1661,7 +1681,7 @@
             fields: [{ k: 'ckind', label: 'This is a', type: 'select', opts: ['Competition', 'Convention'] }, { k: 'cname', label: 'Name', max: 40, ph: 'e.g. VIP (Elgin)', hint: 'Put the city in parentheses, like “VIP (Elgin)”.' },
               { k: 'start', label: 'First day', type: 'date' }, { k: 'end', label: 'Last day', type: 'date', opt: true }, { k: 'where', label: 'City', max: 30, opt: true },
               { k: 'iWhen', label: 'Details: time', max: 120, opt: true, ph: 'e.g. Fri–Sat · schedule posts about a week before' }, { k: 'iWhere', label: 'Details: address', max: 120, opt: true },
-              { k: 'iBody', label: 'Details', max: 3000, area: true, opt: true, hint: 'Opens when families tap the date. “## Heading”, “- ” for points, [Button](https://…).' },
+              { k: 'iBody', type: 'body', label: 'Details', max: 3000, hint: 'Opens when families tap the date. “## Heading” and “- ” for points. Buttons go in the boxes below.' },
               { k: 'lock', label: 'Details need the Company password', type: 'check', hint: 'The name and dates still show on the public calendar.' }] }))
       + sec('Competition schedules', 'Post the preliminary schedule, then the final one. Families can search for their dancer, check off costume pieces and print.', compEditor())
       + sec('Highlights', 'Big black banners under What’s next, like next season’s Disney trip. Put one up, change it, or take it down (or let it come down on its own date).',
