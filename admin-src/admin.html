@@ -437,7 +437,7 @@
     const u = $(id + '-url'); if (u) u.addEventListener('input', () => { set(u.value.trim()); saveDraft(); if (after) after(); }); };
   const moreHtml = (txt) => { const lines = String(txt || '').split('\n').map(l => l.trim()).filter(Boolean); let out = '', ul = [];
     const flush = () => { if (ul.length) { out += '<ul>' + ul.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'; ul = []; } };
-    lines.forEach(l => { if (/^- /.test(l)) ul.push(l.slice(2)); else { flush(); out += '<p>' + esc(l) + '</p>'; } }); flush(); return out; };
+    lines.forEach(l => { if (/^- /.test(l)) ul.push(l.slice(2)); else if (/^#{2,3} /.test(l)) { flush(); out += '<div style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; margin: 14px 0 6px;">' + esc(l.replace(/^#+ /, '')) + '</div>'; } else { flush(); out += '<p>' + esc(l) + '</p>'; } }); flush(); return out; };
   const field = (id, label, value, max, opts) => { opts = opts || {}; const n = String(value || '').length; const tag = opts.area ? 'textarea' : 'input';
     return '<label class="field" for="' + id + '"><span class="row"><span>' + esc(label) + (opts.optional ? ' <span class="count">(optional)</span>' : '') + '</span>' + (max ? '<span class="count' + (n > max * 0.9 ? ' near' : '') + '" id="' + id + '-n">' + n + ' / ' + max + '</span>' : '') + '</span>'
       + (opts.area ? '<textarea id="' + id + '" maxlength="' + max + '" placeholder="' + esc(opts.ph || '') + '">' + esc(value) + '</textarea>'
@@ -1190,6 +1190,47 @@
     enrollCutoff: ['Stop new enrollments on (YYYY-MM-DD)', 10, false, 'From this date the Classes page shows the Annual Performance notice and marks school-year classes “Full for the year.” Summer classes stay open.'], enrollReopen: ['Notice comes down on (YYYY-MM-DD)', 10, false, 'Usually after the Annual Performance, before summer.'], enrollOpenKeywords: ['Classes still open (words in the class name, commas between)', 200, false, 'Any class whose name has one of these words stays open after the cutoff. Example: Leaps, Conditioning, Adult, Tiny Tots. Classes whose Studio Pro note says “Technique” (like Pointe I and Pre-Pointe) stay open on their own.'], enrollCutoffNote: ['Notice text', 400, true]
   };
   const tfield = (k) => { const c = TXT[k]; return field('tx-' + k, c[0], draft.texts[k], c[1], { area: c[2], hint: c[3] }); };
+  // Text fields with a live preview on the right (like Top banner). Items are text keys or bits of HTML.
+  const TPV = {};
+  const tpanel = (id, items, fn) => { TPV[id] = fn; return '<div class="two"><div class="panel">' + items.map(k => TXT[k] ? tfield(k) : k).join('') + '</div><div class="previewbox" id="' + id + '">' + fn() + '</div></div>'; };
+  const tpvRefresh = () => Object.keys(TPV).forEach(id => { const el = $(id); if (el) el.innerHTML = TPV[id](); });
+  const TX = (k) => String(draft.texts[k] || '');
+  const pvSec = (bg, fg, inner) => '<div style="background: ' + bg + '; color: ' + fg + '; padding: 22px;">' + inner + '</div>';
+  const pvKick = (t, c) => '<div style="font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px; color: ' + (c || 'inherit') + ';">' + t + '</div>';
+  const pvH = (t) => '<div style="font-size: 30px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; margin: 0 0 12px;">' + t + '</div>';
+  const pvP = (t, ph) => '<p style="font-size: 14px; line-height: 1.6; margin: 0 0 10px; white-space: pre-line;">' + (String(t || '').trim() ? esc(t) : '<span style="opacity: 0.5;">' + (ph || 'Empty') + '</span>') + '</p>';
+  const pvBtn = (t, dark) => '<span style="display: inline-block; margin: 4px 6px 0 0; padding: 10px 14px; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 700; ' + (dark ? 'background: #111111; color: #FFFFFF;' : 'border: 1px solid currentColor;') + '">' + esc(t) + '</span>';
+  const pvPhoto = (src, label) => '<div style="height: 110px; background: #1C1C1C; color: #888888; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 12px;">' + (src ? '<img src="' + esc(src) + '" alt="" style="width: 100%; height: 100%; object-fit: cover;">' : esc(label)) + '</div>';
+  const TPF = {
+    company: () => '<div class="lbl">On the Company page</div>' + pvSec('#FFFFFF', '#111111', pvKick('The program') + pvH('Built on craft. Powered by <em style="font-family: Georgia, serif; font-weight: 400;">community.</em>') + pvPhoto((draft.photos || {}).company, 'Company photo (Photos & videos)') + pvP(TX('companyIntro'), 'What Company is')),
+    auditions: () => { const url = TX('auditionFormUrl').trim(), until = TX('auditionSignupUntil').trim(), on = !!url && (!until || todayISO <= until);
+      return '<div class="lbl">On the Company page</div>' + pvSec('#00ADB5', '#000000', pvKick('Join Company') + pvH('Auditions.') + pvP(TX('auditions'), 'Paragraph')
+          + (TX('auditionDates').trim() ? '<p style="font-size: 13px; font-weight: 700; line-height: 1.6; margin: 0 0 10px; white-space: pre-line;">' + esc(TX('auditionDates')) + '</p>' : '')
+          + (on ? pvBtn((TX('auditionFormLabel') || 'Sign up') + ' ↗', true) : '') + pvBtn('Audition details →'))
+        + '<p class="pv-note">' + (!url ? 'No sign-up button: add a Google Form link to show one.' : on ? 'The sign-up button shows' + (until ? ' until ' + esc(fmtRange(until)) : '') + '.' : 'The sign-up button is hidden: its date (' + esc(fmtRange(until)) + ') has passed.') + '</p>'
+        + '<div class="lbl" style="margin-top: 16px;">When families tap Audition details</div><div class="pv-slide" style="margin-top: 0;"><div class="tg">Join Company</div><h3>Auditions</h3><p>' + esc(TX('auditions')) + '</p>' + moreHtml(TX('auditionsMore')) + (on ? '<p style="color: var(--teal-dark); font-weight: 700;">+ ' + esc(TX('auditionFormLabel') || 'Sign up') + ' button</p>' : '') + '</div>'; },
+    enroll: () => '<div class="lbl">On the Classes page, ' + (TX('enrollCutoff') ? 'from ' + esc(fmtRange(TX('enrollCutoff'))) : 'from the cutoff date') + (TX('enrollReopen') ? ' until ' + esc(fmtRange(TX('enrollReopen'))) : '') + '</div>'
+      + '<div style="border: 1px solid #111111; border-left: 4px solid #00ADB5; background: #FFFFFF; padding: 16px; font-size: 14px; line-height: 1.6;">' + pvP(TX('enrollCutoffNote'), 'Notice text') + '</div>'
+      + '<p class="pv-note">School-year classes show “Full for the year”.' + (TX('enrollOpenKeywords').trim() ? ' Classes matching ' + esc(TX('enrollOpenKeywords')) + ' stay open.' : '') + '</p>',
+    absence: () => '<div class="lbl">Top of Current Families</div>' + pvSec('#00ADB5', '#000000', '<b style="display: block; font-size: 18px; margin-bottom: 4px;">Missing class?</b>' + pvP(TX('absenceNote'), 'Short line') + pvBtn('Report an absence ↗', true))
+      + '<div class="lbl" style="margin-top: 16px;">Steps under the button, on a phone</div><div class="panel" style="font-size: 14px;">' + moreHtml(TX('absenceSteps')) + '</div>'
+      + '<div class="lbl" style="margin-top: 12px;">On a computer</div><div class="panel" style="font-size: 14px;">' + moreHtml(TX('absenceStepsWeb')) + '</div>',
+    story: () => '<div class="lbl">On the About page</div>' + pvSec('#F2F2F2', '#111111', pvPhoto((draft.photos || {}).studio, 'Studio photo (Photos & videos)') + pvP(TX('story'), 'The studio story')),
+    los: () => '<div class="lbl">On the About page</div>' + pvSec('#111111', '#FFFFFF', pvH('Keeping Kat’s <em style="font-family: Georgia, serif; font-weight: 400;">light shining.</em>') + pvP(TX('losIntro') + ' In loving memory of Kat Koziara, one of our Breaking students and student instructors.'))
+      + '<div class="lbl" style="margin-top: 16px;">On the scholarship page</div>' + pvSec('#FFFFFF', '#111111', String(TX('losStory')).split(/\n\s*\n/).filter(x => x.trim()).map(x => pvP(x.trim())).join('') || pvP('', 'Kat’s story')),
+    donate: () => '<div class="lbl">Donate, on the scholarship page</div>' + pvSec('#00ADB5', '#000000', (TX('losSquare').trim() ? pvBtn('Donate with a card ↗', true) : '') + (TX('losZelle').trim() ? '<p style="font-size: 14px; margin: 10px 0;"><b>Zelle:</b> ' + esc(TX('losZelle')) + '</p>' : '') + pvP(TX('losGiveNote'), 'Note'))
+      + '<p class="pv-note">' + (TX('losSquare').trim() ? 'The card button opens your Square link.' : 'No Square link, so no card button.') + '</p>',
+    shop: () => '<div class="lbl">Gift cards</div>' + pvSec('#FFFFFF', '#111111', pvP(TX('giftNote'), 'Gift card note') + TX('giftAmounts').split(',').map(x => x.trim()).filter(Boolean).concat(['Custom']).map((a, i) => '<span style="display: inline-block; margin: 0 6px 6px 0; padding: 8px 12px; font-size: 13px; border: 1px solid ' + (i === 1 ? '#111111; background: #111111; color: #FFFFFF' : '#CCCCCC') + ';">' + esc(a) + '</span>').join('') + (TX('giftUrl').trim() ? '<div>' + pvBtn('Buy a gift card ↗', true) + '</div>' : ''))
+      + '<p class="pv-note">' + (draft.texts.giftShow === 'on' ? 'Showing on the site.' : 'Hidden on the site (switched off above).') + '</p>'
+      + '<div class="lbl" style="margin-top: 16px;">Merch</div>' + pvSec('#111111', '#FFFFFF', pvP(TX('merchNote'), 'Merch note'))
+      + '<p class="pv-note">' + (draft.texts.merchShow === 'on' ? 'Showing on the site.' : 'Hidden on the site (switched off above).') + '</p>',
+    contact: () => '<div class="lbl">Visit, on the About page</div>' + pvSec('#111111', '#FFFFFF', pvKick('Visit', '#00ADB5') + pvP(TX('address'), 'Address') + '<p style="font-size: 14px; margin: 0 0 4px;">' + esc(TX('phone')) + '</p><p style="font-size: 14px; margin: 0 0 10px;">' + esc(TX('email')) + '</p>' + pvKick('Front desk hours', '#00ADB5') + pvP(TX('hours'), 'Hours')),
+    social: () => '<div class="lbl">Footer icons</div>' + pvSec('#000000', '#FFFFFF', ['facebook', 'instagram'].map(k => '<span style="display: inline-block; margin-right: 14px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: ' + (TX(k).trim() ? 1 : 0.35) + ';">' + (k === 'facebook' ? 'Facebook' : 'Instagram') + '</span>').join(''))
+      + '<p class="pv-note">An icon shows only when its link is filled in.</p>',
+    intro: () => '<div class="lbl">On the homepage</div>' + pvSec('#FFFFFF', '#111111', pvP(TX('introBody'), 'Intro')),
+    pdf: () => '<div class="lbl">Under the class schedule</div>' + pvSec('#FFFFFF', '#111111', pvBtn('Download printable schedule (PDF) ↓', true)) + '<p class="pv-note">Opens: ' + esc(TX('schedulePdf') || 'nothing yet') + '. It rebuilds itself from Studio Pro each night.</p>',
+    perf: () => '<div class="lbl">On the Pricing page</div>' + pvSec('#00ADB5', '#000000', pvKick('Every dancer takes the stage') + pvH('14th Annual <em style="font-family: Georgia, serif; font-weight: 400;">Performance.</em>') + pvP(TX('perfNote'), 'Short note'))
+  };
   const sec = (h, lede, body) => '<h2 style="margin-top: 30px;">' + h + '</h2>' + (lede ? '<p class="lede" style="margin-bottom: 14px;">' + lede + '</p>' : '') + body;
   const CPAGES = {
     styles: () => '<h1>Classes</h1><p class="lede">The class schedule comes from Studio Pro. The style cards below are yours to edit.</p>'
@@ -1204,24 +1245,24 @@
       return '<h1>Summer</h1><p class="lede">Mini camps, summer classes and Summer Intensives on the Classes page.</p>'
         + '<button type="button" class="switch" role="switch" id="sumSw" aria-checked="' + on + '"><span class="knob"></span><span><b>Summer is ' + (on ? 'showing' : 'hidden') + '</b><span>' + (on ? 'Families see the Summer section on the Classes page.' : 'Turn on when summer registration opens.') + '</span></span></button>'
         + sec('Summer cards', '', cList('summer'))
-        + sec('After February 1: no new school-year enrollments', 'While the dancers learn their Annual Performance routines, the Classes page shows this notice, marks school-year classes “Full for the year” and takes them out of the free-trial picker. Summer classes and the classes listed below stay open.', '<div class="panel">' + tfield('enrollCutoff') + tfield('enrollReopen') + tfield('enrollOpenKeywords') + tfield('enrollCutoffNote') + '</div>'); },
+        + sec('After February 1: no new school-year enrollments', 'While the dancers learn their Annual Performance routines, the Classes page shows this notice, marks school-year classes “Full for the year” and takes them out of the free-trial picker. Summer classes and the classes listed below stay open.', tpanel('pv-enroll', ['enrollCutoff', 'enrollReopen', 'enrollOpenKeywords', 'enrollCutoffNote'], TPF.enroll)); },
     company: () => '<h1>Company</h1><p class="lede">The Company page: what it is, the teams, auditions and the competition schedule.</p>'
-      + '<div class="panel">' + tfield('companyIntro') + '</div>'
-      + sec('Auditions', 'Everything in the Auditions section of the Company page: the paragraph, the dates, the More details panel and the sign-up button.', '<div class="panel">' + tfield('auditions') + tfield('auditionDates') + tfield('auditionsMore') + '<div class="lbl" style="margin: 18px 0 4px;">Sign-up button</div>' + tfield('auditionFormUrl') + tfield('auditionSignupUntil') + tfield('auditionFormLabel') + '<div class="note" style="margin-top: 14px;"><b>Changed the dates or details?</b> The Studio calendar keeps its own copy, so update the matching dates there too: New Member Company Auditions, the sign-up deadline, and Returning Company Member Auditions. Tip: instead of copying the details, give those calendar dates a button that links to Company → Auditions.</div>' + '<div class="row" style="justify-content: flex-start; margin-top: 10px;"><button type="button" class="btn" data-go="calendar">Open the Studio calendar →</button></div></div>')
+      + tpanel('pv-company', ['companyIntro'], TPF.company)
+      + sec('Auditions', 'Everything in the Auditions section of the Company page: the paragraph, the dates, the More details panel and the sign-up button.', tpanel('pv-aud', ['auditions', 'auditionDates', 'auditionsMore', '<div class="lbl" style="margin: 18px 0 4px;">Sign-up button</div>', 'auditionFormUrl', 'auditionSignupUntil', 'auditionFormLabel'], TPF.auditions) + '<div class="panel" style="margin-top: 12px;"><div class="note" style="margin-top: 14px;"><b>Changed the dates or details?</b> The Studio calendar keeps its own copy, so update the matching dates there too: New Member Company Auditions, the sign-up deadline, and Returning Company Member Auditions. Tip: instead of copying the details, give those calendar dates a button that links to Company → Auditions.</div>' + '<div class="row" style="justify-content: flex-start; margin-top: 10px;"><button type="button" class="btn" data-go="calendar">Open the Studio calendar →</button></div></div>')
       + sec('Teams', 'Tap a team to change its name, details or team photo.', cList('teams'))
       + sec('Rosters', 'Pick a team, then add its dancers. Families see them when they open the team.', rosterEditor())
       + sec('Competition schedule', 'The list on the Company page fills in from the competition dates in Company Central, in date order.', '<a class="btn" href="#company2" data-go="company2">Edit competition dates in Company Central →</a>'),
     families: () => '<h1>Current Families</h1><p class="lede">Dress code on the Current Families page, plus the link to Company Central. The homepage quick links are on the Homepage screen.</p>'
-      + sec('Report an absence', 'The teal bar at the top of Current Families. Its button opens the Parent Portal.', '<div class="panel">' + tfield('absenceNote') + tfield('absenceSteps') + tfield('absenceStepsWeb') + '</div>') + sec('Dress code', '', cList('dress')) + sec('Company families', 'The Company section on this page is now one link to Company Central, where rehearsals, competitions, costumes and the handbook live.', '<button type="button" class="btn" data-go="company2">Open Company Central</button>'),
+      + sec('Report an absence', 'The teal bar at the top of Current Families. Its button opens the Parent Portal.', tpanel('pv-absence', ['absenceNote', 'absenceSteps', 'absenceStepsWeb'], TPF.absence)) + sec('Dress code', '', cList('dress')) + sec('Company families', 'The Company section on this page is now one link to Company Central, where rehearsals, competitions, costumes and the handbook live.', '<button type="button" class="btn" data-go="company2">Open Company Central</button>'),
     about: () => '<h1>About &amp; mission</h1><p class="lede">The story and the three words on the About page. Instructors have their own screen.</p>'
-      + '<div class="panel">' + tfield('story') + '</div>' + sec('Mission words', '', cList('mission')),
+      + tpanel('pv-story', ['story'], TPF.story) + sec('Mission words', '', cList('mission')),
     scholarship: () => '<h1>Light On Stage Scholarship</h1><p class="lede">The scholarship page (under About, in the menu and the footer). Photos of Kat are on the page already.</p>'
-      + '<div class="panel">' + tfield('losIntro') + tfield('losStory') + '</div>' + sec('Donations', '', '<div class="panel">' + tfield('losSquare') + tfield('losZelle') + tfield('losGiveNote') + '</div>'),
+      + tpanel('pv-los', ['losIntro', 'losStory'], TPF.los) + sec('Donations', '', tpanel('pv-donate', ['losSquare', 'losZelle', 'losGiveNote'], TPF.donate)),
     shop: () => '<h1>Gift cards &amp; shop</h1><p class="lede">The Gift Cards &amp; Shop page.</p>'
       + '<button type="button" class="switch" role="switch" id="giftSw" aria-checked="' + (draft.texts.giftShow === 'on') + '" style="margin-bottom: 10px;"><span class="knob"></span><span><b>Gift cards are ' + (draft.texts.giftShow === 'on' ? 'showing' : 'hidden') + '</b><span>' + (draft.texts.giftShow === 'on' ? 'Families see this section on the Gift Cards &amp; Shop page.' : 'Off until it’s set up. When both are off, the page and its menu links are hidden.') + '</span></span></button>' + '<button type="button" class="switch" role="switch" id="merchSw" aria-checked="' + (draft.texts.merchShow === 'on') + '" style="margin-bottom: 10px;"><span class="knob"></span><span><b>Merch is ' + (draft.texts.merchShow === 'on' ? 'showing' : 'hidden') + '</b><span>' + (draft.texts.merchShow === 'on' ? 'Families see this section on the Gift Cards &amp; Shop page.' : 'Off until it’s set up. When both are off, the page and its menu links are hidden.') + '</span></span></button>'
-      + '<div class="panel">' + tfield('giftNote') + tfield('giftUrl') + tfield('giftAmounts') + tfield('merchNote') + '</div>' + sec('Merch', '', cList('merch')),
+      + tpanel('pv-shop', ['giftNote', 'giftUrl', 'giftAmounts', 'merchNote'], TPF.shop) + sec('Merch', '', cList('merch')),
     contact: () => '<h1>Contact info &amp; hours</h1><p class="lede">Used in the Visit section on the About page and Need help on Current Families.</p>'
-      + '<div class="panel">' + tfield('address') + tfield('phone') + tfield('email') + tfield('hours') + '</div>' + sec('Social links', 'The icons in the footer.', '<div class="panel">' + tfield('facebook') + tfield('instagram') + '</div>')
+      + tpanel('pv-contact', ['address', 'phone', 'email', 'hours'], TPF.contact) + sec('Social links', 'The icons in the footer.', tpanel('pv-social', ['facebook', 'instagram'], TPF.social))
   };
   let rosterTeam = 0;
   const rosterEditor = () => { const T = draft.lists.teams; if (!T.length) return '<p class="lede">Add a team first.</p>'; if (rosterTeam >= T.length) rosterTeam = 0; const tm = T[rosterTeam]; tm.dancers = tm.dancers || [];
@@ -1231,8 +1272,8 @@
         newItem: () => ({ t: '', photo: '', cap: false }),
         fields: [{ k: 'photo', label: 'Photo', type: 'photo' }, { k: 't', label: 'Name', max: 30, hint: 'First name only is fine.' }, { k: 'cap', label: 'Team captain', type: 'check' }] }); };
   const EXTRA = {
-    prices: () => sec('Discounts & fees list', 'The list on the Pricing page.', cList('fees')) + sec('Printable schedule', '', '<div class="panel">' + tfield('schedulePdf') + '</div>'),
-    recital: () => sec('Pricing page line', 'The short Annual Performance note on the Pricing page.', '<div class="panel">' + tfield('perfNote') + '</div>')
+    prices: () => sec('Discounts & fees list', 'The list on the Pricing page.', cList('fees')) + sec('Printable schedule', '', tpanel('pv-pdf', ['schedulePdf'], TPF.pdf)),
+    recital: () => sec('Pricing page line', 'The short Annual Performance note on the Pricing page.', tpanel('pv-perf', ['perfNote'], TPF.perf))
   };
   // ---------- Company Central (password page) ----------
   let co = null, coBusy = false, coErr = '';
@@ -1675,7 +1716,7 @@
           + '<p class="hint" style="margin-top: 14px;"><b>Sends through:</b> ' + VIA[mailWho] + '. <b>Prototype: nothing is actually sent.</b></p><div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;"><button type="button" class="btn" data-msend="test">Send me a test</button><button type="button" class="btn primary" data-msend="all">Send to ' + esc(WHO.find(w => w[0] === mailWho)[1]) + '</button></div>'
         : '<div class="panel" style="color: var(--mut);">The short version shows here, exactly how families will see it.</div>') + '</div></div>';
   }
-  const bindTexts = () => Object.keys(TXT).forEach(k => bind('tx-' + k, TXT[k][1], v => draft.texts[k] = v));
+  const bindTexts = () => Object.keys(TXT).forEach(k => bind('tx-' + k, TXT[k][1], v => draft.texts[k] = v, tpvRefresh));
 
   // Homepage
   function stepPreview(x) { return '<div class="lbl">How the step looks</div><div class="pv-card" style="background: #FFFFFF; border: 1px solid var(--line);"><div class="bd"><div style="font-family: Georgia, serif; font-style: italic; font-size: 40px;">' + esc(x.num) + '</div><h3>' + esc(x.title || 'Step') + '</h3><p>' + esc(x.sub) + '</p><div class="acts">' + (x.btn && x.link ? '<span class="lnk">' + esc(x.btn) + ' →</span>' : '') + '<span class="more">More details →</span></div></div></div>'
@@ -1694,7 +1735,7 @@
       + listEditor({ key: 'prog', noun: 'a card', get: () => h.programs, thumb: p => p.photo, title: p => p.title || 'New card', sub: p => p.sub, flag: p => /placeholder/i.test(p.more) ? 'Placeholder' : '', preview: progPreview,
           newItem: (n) => ({ num: String(n + 1).padStart(2, '0') + ' / ', title: '', sub: '', cta: 'Learn more', link: 'classes', photo: '', more: '' }),
           fields: [{ k: 'photo', label: 'Photo', type: 'photo' }, { k: 'num', label: 'Small label', max: 24, hint: 'e.g. 01 / Foundations' }, { k: 'title', label: 'Title', max: 24 }, { k: 'sub', label: 'Short line', max: 70 }, { k: 'cta', label: 'Button text', max: 20 }, { k: 'link', label: 'The button goes to', type: 'link' }, { k: 'more', label: 'More details', max: 600, area: true, opt: true, hint: 'Opens in a slide-out panel. Start a line with “- ” for a bullet.' }] })
-      + sec('Intro', '', '<div class="panel">' + tfield('introBody') + '</div>')
+      + sec('Intro', '', tpanel('pv-intro', ['introBody'], TPF.intro))
       + '<h2 style="margin-top: 30px;">Getting started steps</h2><p class="lede" style="margin-bottom: 14px;">The “Getting started is easy” steps for new families.</p>'
       + listEditor({ key: 'steps', noun: 'a step', get: () => h.steps, title: x => (x.num ? x.num + ' · ' : '') + (x.title || 'New step'), sub: x => x.sub, preview: stepPreview,
           newItem: (n) => ({ num: String(n + 1).padStart(2, '0'), title: '', sub: '', btn: '', link: '', embed: false, more: '' }),
