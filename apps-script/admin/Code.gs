@@ -538,13 +538,15 @@ function perf_() {
 //    from an existing one); a renamed one gets its name updated. A deleted one is left alone (its tab may hold a schedule).
 var CAL_HEAD = ['What', 'Start', 'End', 'Time', 'Where (short)', 'Address', 'Type', 'Who sees details', 'Summary (one or two sentences)', 'Details', 'Button 1', 'Button 1 link', 'Button 2', 'Button 2 link'];
 function sheetIdOf_(u) { var m = /\/d\/([a-zA-Z0-9_-]{20,})/.exec(String(u || '')); return m ? m[1] : ''; }
-function isoOf_(v) { if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(v, 'America/Chicago', 'yyyy-MM-dd'); var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? m[0] : ''; }
-function dateOf_(iso) { if (!iso) return ''; var a = iso.split('-').map(Number); return new Date(a[0], a[1] - 1, a[2]); }
-function calRow_(e) {
+// Dates are read and written in the sheet's own time zone (File → Settings), not the admin's. Writing midnight Central into a
+// Pacific sheet showed every date a day early.
+function isoOf_(v, tz) { if (Object.prototype.toString.call(v) === '[object Date]') return Utilities.formatDate(v, tz || 'America/Chicago', 'yyyy-MM-dd'); var m = /(\d{4})-(\d{2})-(\d{2})/.exec(String(v || '')); return m ? m[0] : ''; }
+function dateOf_(iso, tz) { if (!iso) return ''; return Utilities.parseDate(String(iso).slice(0, 10), tz || 'America/Chicago', 'yyyy-MM-dd'); }
+function calRow_(e, tz) {
   var lock = !!e.lock || !!e.hidden, body = lock ? '' : String(e.iBody || ''), links = [], paras = [];
   body.split(/\n\s*\n/).forEach(function (p) { var m = /^\[([^\]]+)\]\(([^)]*)\)$/.exec(p.trim()); if (m && links.length < 2) links.push([m[1], m[2]]); else if (p.trim()) paras.push(p.trim()); });
   var row = {};
-  row.what = String(e.title || ''); row.start = dateOf_(e.start); row.end = dateOf_(e.end);
+  row.what = String(e.title || ''); row.start = dateOf_(e.start, tz); row.end = dateOf_(e.end, tz);
   row.time = lock ? '' : String(e.iWhen || ''); row.where = String(e.where || ''); row.address = lock ? '' : String(e.iWhere || '');
   row.type = String(e.type || 'Event'); row.who = e.hidden ? 'Company Central only' : e.lock ? 'Company details locked' : 'Public';
   row.summary = paras.length > 1 ? paras[0] : ''; row.details = paras.length > 1 ? paras.slice(1).join('\n\n') : (paras[0] || '');
@@ -561,7 +563,7 @@ function calCol_(h) {
 }
 function syncCalSheet_(full) {
   var id = sheetIdOf_(full.calSheet); if (!id) return '';
-  var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('Events') || ss.getSheets()[0];
+  var ss = SpreadsheetApp.openById(id), sh = ss.getSheetByName('Events') || ss.getSheets()[0], tz = ss.getSpreadsheetTimeZone() || 'America/Chicago';
   var data = sh.getDataRange().getValues(), hi = -1;
   for (var i = 0; i < Math.min(10, data.length); i++) if (data[i].some(function (x) { return String(x).trim().toLowerCase() === 'what'; })) { hi = i; break; }
   if (hi < 0) return 'Studio calendar sheet: couldn’t find its header row (the one starting with “What”), so it wasn’t updated.';
@@ -569,10 +571,10 @@ function syncCalSheet_(full) {
   var old = data.slice(hi + 1).filter(function (r) { return String(r[H.indexOf('what')] || '').trim(); });
   var examples = old.filter(function (r) { return /^example:/i.test(String(r[H.indexOf('what')]).trim()); });
   var cal = (full.calendar || []).filter(function (e) { return e && e.title && e.start; }).slice().sort(function (a, b) { return a.start < b.start ? -1 : a.start > b.start ? 1 : String(a.title).localeCompare(String(b.title)); });
-  var rows = examples.concat(cal.map(function (e) { var o = calRow_(e); return H.map(function (k) { return k ? o[k] : ''; }); }));
-  var key = function (r) { return String(r[H.indexOf('what')] || '').trim().toLowerCase() + '|' + isoOf_(r[H.indexOf('start')]); };
+  var rows = examples.concat(cal.map(function (e) { var o = calRow_(e, tz); return H.map(function (k) { return k ? o[k] : ''; }); }));
+  var key = function (r) { return String(r[H.indexOf('what')] || '').trim().toLowerCase() + '|' + isoOf_(r[H.indexOf('start')], tz); };
   var newKeys = {}; rows.forEach(function (r) { newKeys[key(r)] = 1; });
-  var gone = old.filter(function (r) { return !/^example:/i.test(String(r[H.indexOf('what')]).trim()) && !newKeys[key(r)]; }).map(function (r) { return String(r[H.indexOf('what')]).trim() + ' (' + isoOf_(r[H.indexOf('start')]) + ')'; });
+  var gone = old.filter(function (r) { return !/^example:/i.test(String(r[H.indexOf('what')]).trim()) && !newKeys[key(r)]; }).map(function (r) { return String(r[H.indexOf('what')]).trim() + ' (' + isoOf_(r[H.indexOf('start')], tz) + ')'; });
   // A copy of what was there, so nothing replaced is lost
   var bk = ss.getSheetByName('Events backup') || ss.insertSheet('Events backup');
   bk.clearContents(); bk.getRange(1, 1).setValue('The Events tab as it was before the admin’s Publish on ' + Utilities.formatDate(new Date(), 'America/Chicago', 'MMM d, yyyy h:mm a') + '. Copy rows back from here if something was replaced by mistake.');
