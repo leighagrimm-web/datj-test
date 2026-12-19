@@ -863,7 +863,7 @@ class Component extends DCLogic {
     const cardOut = (x) => { const ph = x.photo || '', img = isPic(ph), u = x.url || '', ext = /^https?:/.test(u);
       return Object.assign({}, x, { hasPhoto: !!ph, photoImg: img, photoPh: !!ph && !img, more: lines(x.more), hasMore: !!String(x.more || '').trim() || !!x.gform, hasLink: !!(x.label && u), href: linkTo(u), target: ext ? '_blank' : '_self', arrow: ext ? '↗︎' : '→︎', hasTag: !!x.tag, gform: x.gform || '', gformLabel: x.gformLabel || '' }); };
     const L = {}; Object.keys(CONTENT0.lists).forEach(k => { L[k] = (LS[k] || CONTENT0.lists[k]).map(cardOut); });
-    const T = Object.assign({}, CONTENT0.texts, this.state.texts || {});
+    const T = Object.assign({ dressNote: 'What to wear for each class, so your dancer is ready from day one.', policiesNote: 'The short version of each policy. Tap More details for the full wording.' }, CONTENT0.texts, this.state.texts || {});
     // After Feb 1 the school-year classes stop taking new dancers (they're learning their Annual Performance routines).
     // Summer classes, and the classes Brittany lists as still open (technique, adult, Tiny Tots), stay open.
     const CUT = (() => { const on = T.enrollCutoff || '', off = T.enrollReopen || ''; const act = !!on && todayISO >= on && (!off || todayISO < off);
