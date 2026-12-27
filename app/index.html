@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Company Central · Dance &amp; All That Jazz</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#E9E9E9}
+body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#111;background:#fff;max-width:440px;margin:0 auto;min-height:100vh;position:relative}
+h1,h2,h3,p{margin:0}
+button{font-family:inherit;cursor:pointer}
+em.g{font-family:Georgia,serif;font-weight:400;font-style:italic}
+.preview{background:#FFF6D6;color:#5A4A00;font-size:12px;text-align:center;padding:6px 10px}
+.top{background:#111;color:#fff;padding:18px 20px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.top .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#00ADB5;margin-bottom:8px}
+.top h1{font-size:34px;letter-spacing:-.05em;line-height:.95;font-weight:700}
+.top h1 em{color:#00ADB5}
+.top img{width:46px;height:46px;flex:none}
+.back{background:none;border:0;color:#00ADB5;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:0 0 10px;display:block}
+main{padding:18px 18px 110px}
+section[hidden]{display:none}
+.alert{background:#00ADB5;color:#000;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:22px}
+.alert svg{flex:none;margin-top:2px}
+.alert b{display:block;font-size:15px;margin-bottom:2px}
+.alert span{font-size:14px;line-height:1.4}
+.lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#555;margin:0 0 10px;font-weight:700}
+.card{border:1px solid #DDD;padding:14px 16px;margin-bottom:10px;background:#fff}
+.card h3{font-size:17px;letter-spacing:-.02em;margin-bottom:6px}
+.meta{font-size:14px;color:#444;display:flex;align-items:center;gap:8px;margin-top:3px;line-height:1.35}
+.meta svg{flex:none}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
+.tile{background:#F2F2F2;border:0;padding:18px 14px;text-align:left;color:#111;font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;flex-direction:column;gap:10px;min-height:92px;justify-content:space-between}
+.tile svg{color:#00ADB5}
+.btn{display:block;width:100%;background:#111;color:#fff;border:0;padding:16px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;text-align:center}
+.btn.teal{background:#00ADB5;color:#000}
+.day{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#007A80;font-weight:700;margin:22px 0 10px}
+.day:first-child{margin-top:0}
+.row{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid #E5E5E5;font-size:15px}
+.row b{font-size:14px;line-height:1.3}
+.row small{display:block;color:#555;font-size:13px;margin-top:2px}
+details.comp{border:1px solid #DDD;margin-bottom:10px;background:#fff}
+details.comp summary{list-style:none;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center}
+details.comp summary::-webkit-details-marker{display:none}
+details.comp[open]{border:2px solid #00ADB5}
+details.comp[open] summary{padding:13px 15px}
+.comp .d{font-size:13px;color:#555;margin-bottom:2px}
+.comp h3{font-size:19px;letter-spacing:-.03em}
+.chev{transition:transform .2s;color:#111;flex:none}
+details[open] .chev{transform:rotate(180deg)}
+.more{padding:0 16px 14px;border-top:1px solid #E5E5E5;margin:0}
+.more .meta{margin-top:8px}
+.check{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #E5E5E5;font-size:15px}
+.box{width:22px;height:22px;border:2px solid #111;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;padding:0}
+.box.on{background:#00ADB5;border-color:#00ADB5;color:#fff}
+.prog{height:8px;background:#E5E5E5;margin:8px 0 18px}
+.prog i{display:block;height:8px;background:#00ADB5;width:60%}
+.hero{text-align:center;padding:10px 6px 22px}
+.bell{width:72px;height:72px;border-radius:50%;background:#00ADB5;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.hero h2{font-size:24px;letter-spacing:-.04em;line-height:1.05;margin-bottom:8px}
+.hero p{font-size:15px;color:#444;line-height:1.5}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid #E5E5E5;font-size:16px}
+.tg{width:46px;height:26px;border-radius:13px;border:0;background:#CCC;position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:#00ADB5}.tg.on::after{left:23px}
+.tip{background:#F2F2F2;padding:14px 16px;font-size:14px;line-height:1.5;color:#333;margin-top:20px;display:flex;gap:10px}
+.tip svg{flex:none;color:#00ADB5;margin-top:2px}
+.dash{border:1px dashed #BBB;color:#777;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:14px 16px;margin-bottom:8px}
+a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;color:#111;text-decoration:none;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:#fff;border-top:1px solid #E0E0E0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;letter-spacing:.02em;white-space:nowrap;color:#777;padding:6px 0;min-height:52px}
+.tabs button.on{color:#00ADB5;font-weight:700}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:11px 16px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:86%;text-align:center}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-pin" viewBox="0 0 12 15"><path d="M6 0.6C3 0.6 0.7 2.9 0.7 5.8c0 3.9 5.3 8.6 5.3 8.6s5.3-4.7 5.3-8.6C11.3 2.9 9 0.6 6 0.6z" fill="#00ADB5"/><circle cx="6" cy="5.8" r="1.9" fill="#fff"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.4" fill="#00ADB5"/><path d="M7 3.4V7l2.4 1.6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M5 12H3l9-9l9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7M9 21v-6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM16 3v4M8 3v4M4 11h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0-2-2M12 6v3l8 6a1.5 1.5 0 0 1-1 2.7H5A1.5 1.5 0 0 1 4 15l8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6l6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4l4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="preview">Layout preview · sample content only</div>
+
+<section id="v-home">
+  <div class="top"><div><div class="k">Company families</div><h1>Company<br><em class="g">central.</em></h1></div><img src="../logos/circle_teal.svg" alt=""></div>
+  <main>
+    <div class="alert"><svg width="22" height="22"><use href="#i-bell"/></svg><div><b>Rehearsal moved</b><span>Saturday is now at 2:00 pm.</span></div></div>
+    <div class="lbl">Next up</div>
+    <div class="card">
+      <h3>New member workshop</h3>
+      <div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Sat, Jan 9 · 3:00–3:30 pm</div>
+      <div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>At the studio</div>
+    </div>
+    <div class="tiles">
+      <button class="tile" data-go="schedule"><svg width="26" height="26"><use href="#i-cal"/></svg>Schedule</button>
+      <button class="tile" data-go="compete"><svg width="26" height="26"><use href="#i-trophy"/></svg>Competitions</button>
+      <button class="tile" data-go="compete" data-scroll="costumes"><svg width="26" height="26"><use href="#i-hanger"/></svg>Costumes</button>
+      <button class="tile" data-go="forms"><svg width="26" height="26"><use href="#i-file"/></svg>Forms</button>
+    </div>
+    <button class="btn" data-toast="Opens the Parent Portal in the real app">Report an absence</button>
+  </main>
+</section>
+
+<section id="v-schedule" hidden>
+  <div class="top"><div><div class="k">This week</div><h1>Weekly<br><em class="g">schedule.</em></h1></div></div>
+  <main>
+    <div class="day">Wednesday</div>
+    <div class="row"><b>5:00–6:00 pm</b><div>Team rehearsal<small>Studio A</small></div></div>
+    <div class="row"><b>6:00–7:00 pm</b><div>Technique<small>Studio B</small></div></div>
+    <div class="day">Saturday</div>
+    <div class="row"><b>2:00–3:30 pm</b><div>Routine rehearsal<small>Studio A · time changed</small></div></div>
+    <div class="row"><b>3:30–4:30 pm</b><div>Routine rehearsal<small>Studio B</small></div></div>
+    <div class="day">Sunday</div>
+    <div class="row"><b>No rehearsal</b><div>Enjoy the day off</div></div>
+    <p class="lbl" style="margin-top:28px">Allowed misses for the season</p>
+    <div class="card"><div class="meta" style="margin:0">Weekly team rehearsals: up to 3</div><div class="meta">Saturday routine rehearsals, January–May: up to 3</div></div>
+  </main>
+</section>
+
+<section id="v-compete" hidden>
+  <div class="top"><div><div class="k">This season</div><h1>Competition<br><em class="g">weekends.</em></h1></div></div>
+  <main>
+    <details class="comp"><summary><div><div class="d">Mar 12–14, 2027</div><h3>VIP</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Hemmens Cultural Center</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
+    <details class="comp" open><summary><div><div class="d">Apr 9–11, 2027</div><h3>Hall of Fame</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Renaissance Schaumburg</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Arrive 7:15 am</div><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>On stage about 9:40 am</div><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Awards about 4:30 pm</div></div></details>
+    <details class="comp"><summary><div><div class="d">Apr 16–18, 2027</div><h3>WCTE</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Chicago</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
+    <details class="comp"><summary><div><div class="d">Apr 23–25, 2027</div><h3>BTS</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Oak Creek Performing Arts and Education Center</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
+
+    <p class="lbl" id="costumes" style="margin-top:28px">Costume checklist · <span id="cnt">3</span> of 5 packed</p>
+    <div class="prog"><i id="bar"></i></div>
+    <div id="checks">
+      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Costume</div>
+      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Tights</div>
+      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Shoes</div>
+      <div class="check"><button class="box" aria-pressed="false" aria-label="Not packed"></button>Hair and makeup kit</div>
+      <div class="check"><button class="box" aria-pressed="false" aria-label="Not packed"></button>Water bottle</div>
+    </div>
+  </main>
+</section>
+
+<section id="v-alerts" hidden>
+  <div class="top"><div><div class="k">Stay in the loop</div><h1>Alerts</h1></div></div>
+  <main>
+    <div class="hero"><div class="bell"><svg width="36" height="36"><use href="#i-bell"/></svg></div><h2>Rehearsal changes, <em class="g">right on your phone.</em></h2><p>Get a quick note when a rehearsal moves, a time is posted, or the studio closes.</p></div>
+    <button class="btn" data-toast="Preview only. Alerts aren't connected yet">Turn on alerts</button>
+    <div style="margin-top:14px">
+      <div class="sw">Rehearsal changes<button class="tg on" aria-label="Rehearsal changes"></button></div>
+      <div class="sw">Competition reminders<button class="tg on" aria-label="Competition reminders"></button></div>
+      <div class="sw">Studio closings<button class="tg" aria-label="Studio closings"></button></div>
+    </div>
+    <div class="tip"><svg width="20" height="20"><use href="#i-share"/></svg><div>On iPhone, tap Share, then Add to Home Screen first. Open the app from its icon to turn alerts on.</div></div>
+  </main>
+</section>
+
+<section id="v-forms" hidden>
+  <div class="top"><div><button class="back" data-go="home">← Back</button><div class="k">Company families</div><h1>Forms<br><em class="g">and links.</em></h1></div></div>
+  <main>
+    <p style="font-size:15px;color:#444;margin-bottom:18px">Everything you'll be asked to fill in.</p>
+    <div class="dash">26–27 info form · link coming</div>
+    <div class="dash">Company contract · link coming</div>
+    <div class="dash">Future conflict form · link coming</div>
+    <a class="lnk" href="#" data-toast="Opens the Parent Portal in the real app">Report an absence (Parent Portal) →</a>
+  </main>
+</section>
+
+<nav class="tabs" aria-label="Main">
+  <button data-go="home" class="on"><svg width="24" height="24"><use href="#i-home"/></svg>Home</button>
+  <button data-go="schedule"><svg width="24" height="24"><use href="#i-cal"/></svg>Schedule</button>
+  <button data-go="compete"><svg width="24" height="24"><use href="#i-trophy"/></svg>Competitions</button>
+  <button data-go="alerts"><svg width="24" height="24"><use href="#i-bell"/></svg>Alerts</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const views = ['home', 'schedule', 'compete', 'alerts', 'forms'];
+function show(name, scrollId) {
+  views.forEach(v => { document.getElementById('v-' + v).hidden = v !== name; });
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
+  window.scrollTo(0, 0);
+  if (scrollId) { const el = document.getElementById(scrollId); if (el) el.scrollIntoView(); }
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); show(g.dataset.go, g.dataset.scroll); return; }
+  const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); return; }
+  const tg = e.target.closest('.tg'); if (tg) { tg.classList.toggle('on'); return; }
+  const bx = e.target.closest('.box'); if (bx) { const on = bx.classList.toggle('on'); bx.setAttribute('aria-pressed', on); bx.innerHTML = on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : ''; count(); }
+});
+function count() { const n = document.querySelectorAll('#checks .box.on').length; document.getElementById('cnt').textContent = n; document.getElementById('bar').style.width = (n / 5 * 100) + '%'; }
+let tt; function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
+count();
+</script>
+</body>
+</html>
