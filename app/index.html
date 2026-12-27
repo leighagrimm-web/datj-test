@@ -152,6 +152,34 @@ details.dn.done summary{opacity:.55}
 .tm small{display:block;font-size:11px;color:#555;font-weight:400;margin-top:2px}
 details.dn.mine{background:#EAF7F7}
 .nm .w{font-size:14px;color:#111;margin-top:3px;line-height:1.3}
+.lstg{padding:12px 0;border-top:1px solid #E5E5E5}
+.lstg:first-of-type{border-top:0}
+.l1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.l1 b{font-size:15px}
+.lnow{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.3}
+.lsub{font-size:13px;color:#555;line-height:1.45;margin-top:3px}
+.bd{font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:3px 7px;background:#EEE;color:#444}
+.bd.ok{background:#D8F1DF;color:#14532D}
+.bd.est{background:#FFE9B8;color:#6B4B00}
+.bd.brk{background:#E6E0F7;color:#3F2A7A}
+.ban{background:#FFD9D2;color:#7A1F10;padding:11px 12px;margin-bottom:10px;font-size:14px;line-height:1.45}
+.ban b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
+.ban .mini{margin-top:8px;display:block}
+.flag{background:#FFF1C9;color:#5A4200;padding:10px 12px;margin-top:10px;font-size:13px;line-height:1.45}
+.flag .mini{margin:6px 6px 0 0}
+.mini.ghost{background:#fff;color:#111;border:1px solid #111}
+.updf{margin-top:8px}
+.updf summary{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#007A80;cursor:pointer;padding:4px 0}
+.updrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.updrow select{flex:1;min-width:0;border:1px solid #CCC;padding:9px 8px;font-size:14px;background:#fff;border-radius:0}
+.gapline{font-size:12px;color:#007A80;font-weight:700;letter-spacing:.04em;padding:7px 4px 7px 94px;border-bottom:1px solid #E5E5E5;background:#fff}
+.nowb{color:#007A80}
+.mk{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.markline{font-size:12px;color:#555;margin-top:6px}
+.markline button{background:none;border:0;color:#007A80;text-decoration:underline;font-size:12px;padding:0 0 0 6px}
+.demo2{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.demo2 button{border:1px solid #CCC;background:#fff;color:#333;font-size:12px;padding:6px 10px}
+.demo2 button.on{background:#111;color:#fff;border-color:#111}
 .pill{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 8px;background:#FFE9B8;color:#6B4B00}
 .pill.ok{background:#D8F1DF;color:#14532D}
 .pill.soon{background:#FFD9D2;color:#7A1F10}
@@ -381,13 +409,22 @@ const TITLES = ['Golden Hour','Rise','Wild Hearts','Paper Planes','Electric','Su
 const STAGES = ['Stage 1', 'Stage 2'];
 const TEACH = ['Ms. Dana', 'Mr. Chris', 'Ms. Priya', 'Ms. Jo', 'Mr. Sam', 'Ms. Lena'];
 const STYLES = ['Jazz', 'Lyrical', 'Hip hop', 'Contemporary', 'Tap', 'Musical theater', 'Acro'];
+const PROD = { 13: 9, 25: 9 };   // productions and lines run longer than the usual 3 minutes
 const DANCES = TITLES.map((t, i) => {
-  const ti = i % 6, team = TEAMS[ti], pool = DANCERS.filter(d => d.team === team), kind = i % 3 === 0 ? 'Group' : i % 3 === 1 ? 'Duet' : 'Solo';
-  const who = kind === 'Group' ? pool : kind === 'Duet' ? [pool[(i >> 1) % 4], pool[((i >> 1) + 1) % 4]] : [pool[(i >> 1) % 4]];
-  const day = Math.floor(i / 14), j = i % 14, slot = Math.floor(j / 2);
-  return { n: i + 1, title: t, team, kind, who, day, stage: STAGES[j % 2], teacher: TEACH[ti], style: STYLES[i % 7], mins: 480 + slot * 22 + day * 7 };
+  const n = i + 1, ti = i % 6, team = TEAMS[ti], pool = DANCERS.filter(d => d.team === team);
+  const kind = PROD[n] ? 'Production' : i % 3 === 0 ? 'Group' : i % 3 === 1 ? 'Duet' : 'Solo';
+  const who = kind === 'Group' || kind === 'Production' ? pool : kind === 'Duet' ? [pool[(i >> 1) % 4], pool[((i >> 1) + 1) % 4]] : [pool[(i >> 1) % 4]];
+  const day = Math.floor(i / 14), j = i % 14;
+  return { n, title: t, team, kind, who, day, stage: STAGES[j % 2], teacher: TEACH[ti], style: STYLES[i % 7], len: PROD[n] || 3, mins: 0 };
 });
-const AWARDS = []; [0, 1, 2].forEach(day => STAGES.forEach((stage, si) => AWARDS.push({ awards: true, n: 1000 + day * 2 + si, day, stage, mins: 480 + 7 * 22 + 5 + day * 7 })));
+/* The venue's full order for each day and stage: dances, a judges break, then awards. Gap = the buffer the venue builds in between dances. */
+const GAP = 6;
+const SEQ = [0, 1, 2].map(day => { const o = {}; STAGES.forEach(st => { let t = 480 + day * 30; const items = [];
+  DANCES.filter(d => d.day === day && d.stage === st).forEach((d, k) => {
+    if (k === 4) { items.push({ kind: 'break', label: 'Judges break', day, stage: st, mins: t, len: 10 }); t += 10; }
+    d.mins = t; items.push({ kind: 'dance', d, day, stage: st, mins: t, len: d.len }); t += d.len + GAP; });
+  items.push({ kind: 'awards', label: 'Awards', day, stage: st, mins: t, len: 20 });
+  items.forEach((x, idx) => { x.idx = idx; }); o[st] = items; }); return o; });
 const DAYS = ['Friday, Apr 9', 'Saturday, Apr 10', 'Sunday, Apr 11'];
 const REH = [
   { d: 'Wednesday', t: '5:00–6:00 pm', team: 'Mini', what: 'Team rehearsal', room: 'Studio A' },
@@ -414,7 +451,7 @@ let PREV = 'home';
 let STAGE = 'All', DAYSEL = 'all', VIEW = 'schedule', FINAL = false, TOPIC = 'start';
 const COMP = { venueQ: 'Renaissance Schaumburg Convention Center Hotel, Schaumburg, IL', posted: '03/28 4:10 pm', finalAt: '03/30 2:05 pm' };
 const MAPS = q => (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent(q);
-const whoTxt = d => d.kind === 'Group' ? d.team + ' Company' : d.who.map(w => w.name).join(' & ');
+const whoTxt = d => d.kind === 'Group' || d.kind === 'Production' ? d.team + ' Company' : d.who.map(w => w.name).join(' & ');
 const TOPICS = [
   { id: 'start', i: 'flag', t: 'Start Here', d: 'New to Company? Begin here.', s: [{ h: 'Welcome', x: ['Sample text. The real welcome and first steps come from Company Central.', 'Make sure you can log in to the Parent Portal.'] }, { h: 'First two weeks', x: ['Sign the contract and the season info form.', 'Order costumes and tights.', 'Add the rehearsal schedule to your calendar.'] }] },
   { id: 'attend', i: 'cal', t: 'Attendance Rules', d: 'Allowed misses and how to report one.', s: [{ h: 'Allowed misses', x: ['Weekly team rehearsals: up to 3', 'Saturday routine rehearsals, January–May: up to 3'] }, { h: 'Reporting an absence', x: ['Report every absence in the Parent Portal before rehearsal.'] }] },
@@ -423,19 +460,81 @@ const TOPICS = [
   { id: 'who', i: 'users', t: 'Who to Contact', d: 'The right person for each question.', s: [{ h: 'Questions', x: ['Sample text. Names and contact info for the studio team.'] }] }
 ];
 const byTime = (a, b) => a.mins - b.mins || (a.stage < b.stage ? -1 : 1);
-const ordered = (day, stage) => DANCES.filter(d => d.day === day && d.stage === stage).sort(byTime);
-let DONE = load('datj-done', null);
-if (!DONE) { DONE = {}; STAGES.forEach((st, si) => { const ds = ordered(0, st); for (let x = 0; x < 3; x++) DONE[ds[x].n] = ds[x + 1].mins + (si === 0 ? 14 : -3); }); }
-let NOW = Math.max.apply(null, Object.keys(DONE).map(k => DONE[k])) + 4;
-let UPD = load('datj-upd', null);
-if (!UPD) UPD = { d: '04/09', m: NOW };
-function liveInfo(day, stage) { const ds = ordered(day, stage); let li = -1; ds.forEach((d, i) => { if (DONE[d.n] != null) li = i; }); if (li < 0) return null; const nxt = ds[li + 1]; return { delay: nxt ? DONE[ds[li].n] - nxt.mins : 0, after: ds[li].mins, last: ds[li], at: DONE[ds[li].n] }; }
-function est(d) { const L = liveInfo(d.day, d.stage); return L && d.mins > L.after && DONE[d.n] == null ? d.mins + L.delay : d.mins; }
+const AHEAD_ALERT = 15, STALE = 5;   // minutes
+let ROLE = load('datj-role', 'parent'), DEMO_DAY = true, SSC = {};
+let NOW = 494;                        // demo clock: 8:14 am on competition day
+function seedMarks() {
+  const a = SEQ[0]['Stage 1'].filter(x => x.kind === 'dance'), b = SEQ[0]['Stage 2'].filter(x => x.kind === 'dance');
+  const mk = (id, it, t, by) => ({ id, n: it.d.n, type: 'start', t, day: 0, by, who: by === 'staff' ? 'Studio staff' : 'A Company parent' });
+  return [mk(1, a[0], 480, 'staff'), mk(2, a[1], 484, 'parent'), mk(3, a[2], 488, 'parent'), mk(4, a[3], 492, 'parent'), mk(5, b[0], 480, 'parent'), mk(6, b[1], 487, 'parent')];
+}
+let MARKS = load('datj-marks', null) || seedMarks();
+let UPD = load('datj-upd', null) || { d: '04/09', m: 492 };
+function anchors(day, stage) {
+  const seq = SEQ[day][stage];
+  return MARKS.filter(m => !m.undone && !m.flag && m.day === day).map(m => { const it = seq.find(x => x.kind === 'dance' && x.d.n === m.n); return it ? { m, idx: it.idx, it, start: m.type === 'start' ? m.t : m.t - it.len } : null; }).filter(Boolean);
+}
+/* Where a stage is, from the marks people have made. Confirmed while the last update is fresh; after STALE minutes it becomes an estimate (paused during scheduled breaks). */
+function stageState(day, stage) {
+  const key = day + stage; if (SSC[key] !== undefined) return SSC[key];
+  const seq = SEQ[day][stage], A = anchors(day, stage); if (!A.length) return (SSC[key] = null);
+  A.sort((a, b) => a.m.t - b.m.t || a.idx - b.idx);
+  const last = A[A.length - 1], prev = A.slice(0, -1).filter(a => a.idx < last.idx).sort((a, b) => b.idx - a.idx)[0];
+  let pace = 1; if (prev) { const se = last.it.mins - prev.it.mins, ae = last.start - prev.start; if (se >= 8 && ae > 0) pace = Math.min(1.6, Math.max(.4, ae / se)); }
+  pace = (pace + 1) / 2;   // lean toward the posted schedule so one fast stretch doesn't over-promise
+  const estStart = it => it.mins <= last.it.mins ? null : last.start + (it.mins - last.it.mins) * pace;
+  const age = Math.max(0, NOW - last.m.t); let cur, how;
+  const base = last.m.type === 'start' ? last.idx : Math.min(seq.length - 1, last.idx + 1);
+  if (age <= STALE) { cur = base; how = last.m.type === 'start' ? 'confirmed' : 'next'; }
+  else { cur = base; for (let k = base + 1; k < seq.length; k++) { const t = estStart(seq[k]); if (t != null && t <= NOW + 1) cur = k; else break; } how = seq[cur].kind === 'dance' ? 'estimated' : 'break'; }
+  return (SSC[key] = { seq, A, last, delay: last.start - last.it.mins, pace, estStart, age, cur, how });
+}
+function itemInfo(it) {
+  const L = stageState(it.day, it.stage); if (!L) return { s: 'future', t: it.mins, a: null };
+  const a = L.A.filter(x => x.idx === it.idx).sort((x, y) => y.m.t - x.m.t)[0] || null;
+  if (it.idx < L.cur) return { s: 'done', t: a ? a.start : it.mins, a };
+  if (it.idx === L.cur) { const t = a ? a.start : L.estStart(it); return { s: 'now', how: L.how, t: t == null ? it.mins : t, a }; }
+  const t = L.estStart(it); return { s: 'future', t: t == null ? it.mins : t, a };
+}
 const pillFor = m => m > 1 ? '<span class="pill soon">' + m + ' min behind</span>' : m < -1 ? '<span class="pill ok">' + (-m) + ' min ahead</span>' : '<span class="pill ok">On time</span>';
-const save = () => { try { localStorage.setItem('datj-upd', JSON.stringify(UPD)); localStorage.setItem('datj-done', JSON.stringify(DONE)); localStorage.setItem('datj-mine', JSON.stringify(MINE)); localStorage.setItem('datj-mode', JSON.stringify(MODE)); } catch (e) {} };
+const canUndo = m => ROLE === 'staff' || m.who === 'You';
+function addMark(n, type) {
+  const d = DANCES.find(x => x.n === n), L = stageState(d.day, d.stage);
+  const m = { id: Date.now() + Math.random(), n, type, t: NOW, day: d.day, by: ROLE, who: ROLE === 'staff' ? 'Studio staff' : 'You' };
+  if (ROLE === 'parent' && L && L.last.m.by === 'staff' && NOW - L.last.m.t <= 10 && L.last.it.d.n !== n) { m.flag = true; toast('A studio staff update is in place. Yours was sent to staff to review.'); }
+  else toast((type === 'start' ? 'Marked started' : 'Marked done') + '. Everyone in the app sees the update');
+  MARKS.push(m); UPD = { d: '04/09', m: NOW }; SSC = {}; save(); render();
+}
+function stageBlock(st) {
+  const L = stageState(0, st), seq = SEQ[0][st], firstD = seq.find(x => x.kind === 'dance');
+  const opts = seq.filter(x => x.kind === 'dance').map(x => '<option value="' + x.d.n + '">#' + x.d.n + ' ' + x.d.title + '</option>').join('');
+  const upd = '<details class="updf"><summary>Update ' + st + '</summary><div class="updrow"><select id="pick-' + st.replace(' ', '') + '" aria-label="Dance number">' + opts + '</select><button class="mini" data-pk="' + st + '|start">Started</button><button class="mini ghost" data-pk="' + st + '|done">Done</button></div></details>';
+  if (!L) return '<div class="lstg"><div class="l1"><b>' + st + '</b><span class="bd">No updates yet</span></div><div class="lsub">First dance is #' + firstD.d.n + ' at ' + fmt(firstD.mins) + '. Be the first to mark it started.</div>' + upd + '</div>';
+  const it = L.seq[L.cur], nd = L.seq.slice(L.cur + 1).find(x => x.kind === 'dance'), lm = L.last.m;
+  let badge, line, sub;
+  if (L.how === 'confirmed') { badge = '<span class="bd ok">Confirmed</span>'; line = 'Now on #' + it.d.n + ' ' + it.d.title; sub = 'Started ' + fmt(L.last.start) + ' · marked by ' + lm.who + ' at ' + fmt(lm.t); }
+  else if (L.how === 'next') { badge = '<span class="bd ok">Confirmed</span>'; line = '#' + L.last.it.d.n + ' just finished'; sub = 'Marked by ' + lm.who + ' at ' + fmt(lm.t) + (it.kind === 'dance' ? ' · up next: #' + it.d.n + ' ' + it.d.title : ' · next: ' + it.label); }
+  else if (L.how === 'estimated') { const t = L.estStart(it); badge = '<span class="bd est">Estimated · not confirmed</span>'; line = 'Probably on #' + it.d.n + ' ' + it.d.title; sub = 'Our guess, from the pace so far. Last confirmed: #' + L.last.it.d.n + ' at ' + fmt(lm.t) + ' (' + L.age + ' min ago). If you\'re at the venue, please confirm.<div class="mk"><button class="mini" data-mk="' + it.d.n + '|start">Yes, #' + it.d.n + ' is on now</button></div>'; }
+  else { badge = '<span class="bd brk">Break</span>'; line = it.label + ' (expected ' + fmt(L.estStart(it)) + '–' + fmt(L.estStart(it) + it.len) + ')'; sub = 'Updates pause during scheduled breaks.' + (nd ? ' Next dance: #' + nd.d.n + ' ' + nd.d.title + '.' : ''); }
+  const undo = canUndo(lm) ? '<div class="markline">Last update: #' + lm.n + ' ' + (lm.type === 'start' ? 'started' : 'done') + ' ' + fmt(lm.t) + ' by ' + lm.who + '<button data-undo="' + lm.id + '">Undo</button></div>' : '';
+  return '<div class="lstg"><div class="l1"><b>' + st + '</b>' + badge + pillFor(L.delay) + '</div><div class="lnow">' + line + '</div><div class="lsub">' + sub + '</div>' + undo + upd + '</div>';
+}
+function liveCardHTML() {
+  const hh = String(Math.floor(NOW / 60)).padStart(2, '0'), mm = String(NOW % 60).padStart(2, '0');
+  let h = '<div class="live"><div class="lh"><i></i>Live · Friday, Apr 9<small>' + (ROLE === 'staff' ? 'studio staff view' : 'parent view') + '</small></div><div class="upd">Last updated ' + UPD.d + ' ' + fmt(UPD.m) + '</div>';
+  STAGES.forEach(st => { const L = stageState(0, st); if (L && -L.delay >= AHEAD_ALERT) h += '<div class="ban"><b>Running ahead</b>' + st + ' is ' + (-L.delay) + ' min ahead of schedule. If your dancer is up soon, head to the venue now.' + (ROLE === 'staff' ? '<button class="mini" data-blast="1">Send alert to Company families</button>' : '') + '</div>'; });
+  h += STAGES.map(stageBlock).join('');
+  if (ROLE === 'staff') MARKS.filter(m => m.flag && !m.undone).forEach(m => { const d = DANCES.find(z => z.n === m.n); h += '<div class="flag">A parent marked #' + m.n + ' ' + d.title + ' ' + (m.type === 'start' ? 'started' : 'done') + ' at ' + fmt(m.t) + ', which conflicts with the latest studio update.<br><button class="mini" data-accept="' + m.id + '">Accept</button><button class="mini ghost" data-dismiss="' + m.id + '">Dismiss</button></div>'; });
+  const mine = MINE.length ? DANCES.filter(d => d.day === 0 && isMine(d)).map(d => ({ d, it: SEQ[0][d.stage].find(x => x.kind === 'dance' && x.d === d) })).map(x => Object.assign(x, { inf: itemInfo(x.it) })).filter(x => x.inf.s !== 'done').sort((a, b) => a.inf.t - b.inf.t)[0] : null;
+  if (mine) { const ab = Math.min(mine.it.mins, mine.inf.t) - 45;
+    h += '<div class="nextd"><b>Next for your dancers</b>#' + mine.d.n + ' ' + mine.d.title + ' · ' + mine.d.stage + '<br>' + (mine.inf.s === 'now' ? 'On stage now' : 'Expected ' + fmt(mine.inf.t) + (Math.abs(mine.inf.t - mine.it.mins) >= 2 ? ' (scheduled ' + fmt(mine.it.mins) + ')' : ' (on schedule)')) + (mine.inf.s === 'now' ? '' : '<br>') + (mine.inf.s === 'now' ? '' : ab <= NOW ? '<b style="display:inline;letter-spacing:0">Head to the venue now.</b> Check-in time has started.' : 'Arrive by ' + fmt(ab) + (mine.inf.t < mine.it.mins - 1 ? ' (earlier than posted, since the stage is running ahead)' : '')) + '</div>'; }
+  h += '<div class="demo">Demo: pretend it is <input type="time" id="nowT" value="' + hh + ':' + mm + '"> <button data-reset="1">Reset demo</button></div><div class="demo2"><button data-role="parent" class="' + (ROLE === 'parent' ? 'on' : '') + '">Parent view</button><button data-role="staff" class="' + (ROLE === 'staff' ? 'on' : '') + '">Studio staff view</button><button data-demoday="1">Not competition day</button><button data-togfinal="1">Show as ' + (FINAL ? 'preliminary' : 'final') + '</button></div></div>';
+  return h;
+}
+const save = () => { try { localStorage.setItem('datj-upd', JSON.stringify(UPD)); localStorage.setItem('datj-marks', JSON.stringify(MARKS)); localStorage.setItem('datj-role', JSON.stringify(ROLE)); localStorage.setItem('datj-mine', JSON.stringify(MINE)); localStorage.setItem('datj-mode', JSON.stringify(MODE)); } catch (e) {} };
 const $ = id => document.getElementById(id);
 const mineTeams = () => new Set(DANCERS.filter(d => MINE.includes(d.id)).map(d => d.team));
-const fmt = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return ((h + 11) % 12 + 1) + ':' + mm + (h < 12 ? ' am' : ' pm'); };
+const fmt = m => { m = Math.round(m); const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return ((h + 11) % 12 + 1) + ':' + mm + (h < 12 ? ' am' : ' pm'); };
 const isMine = d => d.who.some(w => MINE.includes(w.id));
 const dayDiff = a => { const n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((new Date(a[0], a[1], a[2]) - n) / 86400000); };
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -460,6 +559,7 @@ function emptyHTML(what) {
   return '<div class="empty"><p>Choose your dancers to see just ' + what + '.</p><button class="btn teal" data-go="dancers">Choose your dancers</button></div>';
 }
 function render() {
+  SSC = {};
   document.querySelectorAll('.segbox').forEach(e => { e.innerHTML = segHTML(); });
   // home: who + due
   const names = DANCERS.filter(d => MINE.includes(d.id)).map(d => d.name);
@@ -488,12 +588,8 @@ function render() {
   $('lnSched').hidden = VIEW !== 'schedule'; $('lnCos').hidden = VIEW !== 'costumes';
   $('dayChips').innerHTML = [['all', 'All days'], [0, 'Fri'], [1, 'Sat'], [2, 'Sun']].map(x => '<button class="chip' + (DAYSEL === x[0] ? ' on' : '') + '" data-day="' + x[0] + '">' + x[1] + '</button>').join('');
   $('stageChips').innerHTML = ['All'].concat(STAGES).map(x => '<button class="chip' + (STAGE === x ? ' on' : '') + '" data-stage="' + x + '">' + (x === 'All' ? 'All stages' : x) + '</button>').join('');
-  // live status (demo: Friday is "today")
-  const liveRows = STAGES.map(st => { const L = liveInfo(0, st); return '<div class="lrow"><span><b>' + st + '</b>' + (L ? ' · last done #' + L.last.n + ' at ' + fmt(L.at) : ' · not started') + '</span>' + (L ? pillFor(L.delay) : '') + '</div>'; }).join('');
-  const nextMine = MINE.length ? DANCES.filter(d => d.day === 0 && isMine(d) && DONE[d.n] == null).sort(byTime)[0] : null;
-  const nextHTML = nextMine ? '<div class="nextd"><b>Next for your dancers</b>#' + nextMine.n + ' ' + nextMine.title + ' · ' + nextMine.stage + '<br>Expected ' + fmt(est(nextMine)) + (est(nextMine) !== nextMine.mins ? ' (scheduled ' + fmt(nextMine.mins) + ')' : ' (on schedule)') + '</div>' : '';
-  const hh = String(Math.floor(NOW / 60)).padStart(2, '0'), mm = String(NOW % 60).padStart(2, '0');
-  $('live').innerHTML = '<div class="live"><div class="lh"><i></i>Live · Friday, Apr 9<small>demo</small></div><div class="upd">Last updated ' + UPD.d + ' ' + fmt(UPD.m) + '</div>' + liveRows + nextHTML + '<div class="demo">Demo: pretend it is <input type="time" id="nowT" value="' + hh + ':' + mm + '"> <button data-reset="1">Reset demo</button> <button data-togfinal="1">Show as ' + (FINAL ? 'preliminary' : 'final') + '</button></div></div>';
+  // live status: only on competition day
+  $('live').innerHTML = DEMO_DAY ? liveCardHTML() : '<div class="demo2" style="margin-bottom:12px"><button data-demoday="1">Demo: switch to competition day</button></div>';
   const mineAll = DANCES.filter(isMine);
   if (MINE.length) {
     $('lineSum').innerHTML = '<div class="dcards">' + DAYS.map((dn, di) => { const ds = mineAll.filter(d => d.day === di).sort(byTime); return '<div class="dcard"><small>' + dn.split(',')[0].slice(0, 3) + '</small>' + (ds.length ? '<b>' + fmt(ds[0].mins - 45) + '</b><span>arrive by · ' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span>' : '<b>Off</b><span>no dances</span>') + '</div>'; }).join('') + '</div>';
@@ -503,18 +599,33 @@ function render() {
     let h = '';
     DAYS.forEach((dn, di) => {
       if (DAYSEL !== 'all' && DAYSEL !== di) return;
-      let ds = DANCES.filter(d => d.day === di && stageOK(d) && (MODE === 'all' || isMine(d)));
-      if (q) ds = ds.filter(d => (d.title + ' ' + d.team + ' ' + d.kind + ' ' + d.teacher + ' ' + d.style + ' #' + d.n + ' ' + whoTxt(d) + ' ' + d.who.map(w => w.name).join(' ')).toLowerCase().includes(q));
-      const aw = q ? [] : AWARDS.filter(a => a.day === di && stageOK(a) && (MODE === 'all' || mineAll.some(d => d.day === di && d.stage === a.stage)));
-      if (!ds.length) return;
-      h += '<div class="dayh">' + dn + '<span>' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span></div>';
+      const live = DEMO_DAY && di === 0;
+      const myStages = new Set(mineAll.filter(d => d.day === di).map(d => d.stage));
+      let items = []; STAGES.forEach(st => SEQ[di][st].forEach(x => { if (!stageOK(x)) return;
+        if (x.kind === 'dance') { if (MODE === 'mine' && !isMine(x.d)) return; if (q && !(x.d.title + ' ' + x.d.team + ' ' + x.d.kind + ' ' + x.d.teacher + ' ' + x.d.style + ' #' + x.d.n + ' ' + whoTxt(x.d) + ' ' + x.d.who.map(w => w.name).join(' ')).toLowerCase().includes(q)) return; }
+        else { if (q) return; if (MODE === 'mine' && !myStages.has(st)) return; }
+        items.push({ x, inf: live ? itemInfo(x) : { s: 'future', t: x.mins, a: null } }); }));
+      const nd = items.filter(i => i.x.kind === 'dance').length; if (!nd) return;
+      items.sort((a, b) => a.inf.t - b.inf.t || (a.x.stage < b.x.stage ? -1 : 1));
+      h += '<div class="dayh">' + dn + '<span>' + nd + (nd === 1 ? ' dance' : ' dances') + '</span></div>';
       const firstMine = mineAll.filter(d => d.day === di).sort(byTime)[0];
       if (MINE.length && firstMine) h += '<div class="arr"><span>Your dancers: arrive by <b>' + fmt(firstMine.mins - 45) + '</b></span><span>first dance ' + fmt(firstMine.mins) + '</span></div>';
-      const items = ds.map(d => ({ k: 'd', d, m: est(d) })).concat(aw.map(a => ({ k: 'a', d: a, m: est(a) }))).sort((x, y) => x.m - y.m || (x.k < y.k ? -1 : 1));
-      items.forEach(it => { const d = it.d;
-        if (it.k === 'a') { h += '<div class="awd"><span class="tm"><b>' + fmt(it.m) + '</b></span><span class="t">Awards</span><span class="stg' + (d.stage === 'Stage 2' ? ' s2' : '') + '">' + d.stage + '</span></div>'; return; }
-        const m = isMine(d), done = DONE[d.n] != null, shifted = it.m !== d.mins && !done;
-        h += '<details class="dn' + (m ? ' mine' : '') + (done ? ' done' : '') + '"><summary><span class="tm">' + (done ? '<b>Done</b><small>' + fmt(DONE[d.n]) + '</small>' : '<b>' + fmt(it.m) + '</b>' + (shifted ? '<span class="was">' + fmt(d.mins) + '</span>' : '') + '<small>Arrive ' + fmt(d.mins - 45) + '</small>') + '</span><span class="nm"><div class="t">#' + d.n + ' ' + d.title + '</div><div class="w">' + whoTxt(d) + '</div><div class="s">' + d.teacher + ' · ' + d.style + ' · ' + d.kind + '</div></span><span class="rt"><span class="stg' + (d.stage === 'Stage 2' ? ' s2' : '') + '">' + d.stage + '</span>' + (m && MODE === 'all' ? '<span class="yt">Yours</span>' : '') + '</span></summary><div class="nn">' + d.who.map(w => w.name).join(', ') + '<br>' + d.team + ' · Arrive by ' + fmt(d.mins - 45) + (shifted && it.m < d.mins ? ' (running ahead: don\'t cut it close)' : '') + (done ? '<br><button class="mini" data-undo="' + d.n + '" style="background:#fff;color:#111;border:1px solid #111">Undo</button>' : '<br><button class="mini" data-done="' + d.n + '">Mark done at ' + fmt(NOW) + '</button>') + '</div></details>'; });
+      let prevEnd = null;
+      items.forEach(({ x, inf }) => {
+        const sc = '<span class="stg' + (x.stage === 'Stage 2' ? ' s2' : '') + '">' + x.stage + '</span>';
+        if (x.kind !== 'dance') { h += '<div class="awd"><span class="tm"><b>' + (inf.s === 'done' ? 'Done' : fmt(inf.t)) + '</b></span><span class="t">' + x.label + ' · ' + x.len + ' min</span>' + sc + '</div>'; return; }
+        const d = x.d, m = isMine(d);
+        if (MODE === 'mine' && prevEnd != null && inf.s !== 'done') { const g = Math.round(inf.t - prevEnd); if (g >= 0) h += '<div class="gapline">' + g + ' min until this one</div>'; }
+        if (inf.s !== 'done') prevEnd = inf.t + d.len;
+        let tm;
+        if (inf.s === 'done') tm = '<b>Done</b>' + (inf.a ? '<small>' + fmt(inf.t) + '</small>' : '');
+        else if (inf.s === 'now') tm = '<b class="nowb">' + (inf.how === 'estimated' ? 'Probably now' : 'On stage') + '</b><small>' + fmt(inf.t) + '</small>';
+        else { const shifted = Math.abs(inf.t - d.mins) >= 2; tm = '<b>' + fmt(inf.t) + '</b>' + (shifted ? '<span class="was">' + fmt(d.mins) + '</span>' : '') + '<small>Arrive ' + fmt(Math.min(d.mins, inf.t) - 45) + '</small>'; }
+        const ms = MARKS.filter(k => !k.undone && k.n === d.n).sort((a, b) => a.t - b.t);
+        const nxtGap = SEQ[di][d.stage][x.idx + 1];
+        h += '<details class="dn' + (m ? ' mine' : '') + (inf.s === 'done' ? ' done' : '') + '"><summary><span class="tm">' + tm + '</span><span class="nm"><div class="t">#' + d.n + ' ' + d.title + '</div><div class="w">' + whoTxt(d) + '</div><div class="s">' + d.teacher + ' · ' + d.style + ' · ' + d.kind + '</div></span><span class="rt">' + sc + (m && MODE === 'all' ? '<span class="yt">Yours</span>' : '') + '</span></summary><div class="nn">' + d.who.map(w => w.name).join(', ') + '<br>' + d.team + ' · Arrive by ' + fmt(Math.min(d.mins, inf.t) - 45) + '<br>Dance length ' + d.len + ' min' + (nxtGap && nxtGap.kind === 'dance' ? ' · the venue schedules ' + GAP + ' min before the next dance on this stage' : '')
+          + ms.map(k => '<div class="markline">' + (k.type === 'start' ? 'Started' : 'Done') + ' ' + fmt(k.t) + ' · ' + k.who + (k.flag ? ' · waiting for staff' : '') + (canUndo(k) ? '<button data-undo="' + k.id + '">Undo</button>' : '') + '</div>').join('')
+          + (live ? '<div class="mk"><button class="mini" data-mk="' + d.n + '|start">Started now</button><button class="mini ghost" data-mk="' + d.n + '|done">Done now</button></div>' : '') + '</div></details>'; });
     });
     $('lineList').innerHTML = h || '<div class="empty"><p>Nothing matches that.</p></div>';
   }
@@ -542,9 +653,15 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-back]')) { show(PREV2 || 'more', null, true); return; }
   if (e.target.closest('[data-togfinal]')) { FINAL = !FINAL; render(); return; }
   const sg = e.target.closest('[data-stage]'); if (sg) { STAGE = sg.dataset.stage; render(); return; }
-  const dn1 = e.target.closest('[data-done]'); if (dn1) { DONE[dn1.dataset.done] = NOW; UPD = { d: '04/09', m: NOW }; save(); render(); toast('Marked done. Everyone in the app sees the update'); return; }
-  const un = e.target.closest('[data-undo]'); if (un) { delete DONE[un.dataset.undo]; UPD = { d: '04/09', m: NOW }; save(); render(); return; }
-  if (e.target.closest('[data-reset]')) { try { localStorage.removeItem('datj-done'); localStorage.removeItem('datj-upd'); } catch (x) {} location.reload(); return; }
+  const mkb = e.target.closest('[data-mk]'); if (mkb) { const a = mkb.dataset.mk.split('|'); addMark(+a[0], a[1]); return; }
+  const pkb = e.target.closest('[data-pk]'); if (pkb) { const a = pkb.dataset.pk.split('|'), sel = $('pick-' + a[0].replace(' ', '')); addMark(+sel.value, a[1]); return; }
+  const acc = e.target.closest('[data-accept]'); if (acc) { const m = MARKS.find(k => String(k.id) === acc.dataset.accept); if (m) { m.flag = false; m.t = Math.max(m.t, NOW); } UPD = { d: '04/09', m: NOW }; SSC = {}; save(); render(); return; }
+  const dis = e.target.closest('[data-dismiss]'); if (dis) { const m = MARKS.find(k => String(k.id) === dis.dataset.dismiss); if (m) m.undone = true; SSC = {}; save(); render(); return; }
+  const rl = e.target.closest('[data-role]'); if (rl) { ROLE = rl.dataset.role; save(); render(); return; }
+  if (e.target.closest('[data-demoday]')) { DEMO_DAY = !DEMO_DAY; render(); return; }
+  if (e.target.closest('[data-blast]')) { toast('In the real app this alert goes to every Company family'); return; }
+  const un = e.target.closest('[data-undo]'); if (un) { const m = MARKS.find(k => String(k.id) === un.dataset.undo); if (m && canUndo(m)) { m.undone = true; UPD = { d: '04/09', m: NOW }; SSC = {}; save(); render(); toast('Update undone'); } return; }
+  if (e.target.closest('[data-reset]')) { try { localStorage.removeItem('datj-marks'); localStorage.removeItem('datj-upd'); localStorage.removeItem('datj-role'); } catch (x) {} location.reload(); return; }
   const m = e.target.closest('[data-mode]'); if (m) { MODE = m.dataset.mode; save(); render(); return; }
   const dn = e.target.closest('[data-dancer]'); if (dn) { const id = dn.dataset.dancer; MINE = MINE.includes(id) ? MINE.filter(x => x !== id) : MINE.concat(id); if (MINE.length && MODE !== 'mine') MODE = 'mine'; save(); render(); return; }
   if (e.target.closest('#dBack') || e.target.closest('#dDone')) { show(PREV); return; }
@@ -553,7 +670,7 @@ document.addEventListener('click', e => {
   const tg = e.target.closest('.tg'); if (tg) { tg.classList.toggle('on'); return; }
   const bx = e.target.closest('.cb'); if (bx) { const on = bx.classList.toggle('on'); bx.setAttribute('aria-pressed', on); bx.innerHTML = on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : ''; count(); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'nowT') { const v = e.target.value.split(':'); NOW = +v[0] * 60 + +v[1]; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'nowT') { const v = e.target.value.split(':'); NOW = +v[0] * 60 + +v[1]; SSC = {}; render(); } });
 $('q').addEventListener('input', render); $('dq').addEventListener('input', render);
 function count() { const n = document.querySelectorAll('#checks .cb.on').length; $('cnt').textContent = n; $('bar').style.width = (n / 5 * 100) + '%'; }
 let tt; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
