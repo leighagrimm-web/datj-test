@@ -297,6 +297,7 @@ function doPost(e) {
     // A venue's schedule page, and writing a lineup into a competition's tab (Lineup.gs)
     if (req.action === 'lineupfetch') return json_(lineupFetch_(req));
     if (req.action === 'lineupwrite') return json_(lineupWrite_(req));
+    if (req.action === 'rehearsalwrite') return json_(rehearsalWrite_(req));
     if (req.action === 'companysheet') { var cs = readCompanySheet_({ sheet: String(req.sheet || ''), compSheet: String(req.compSheet || '') });
       return json_({ ok: cs.ok, rehearsals: cs.rehearsals, off: cs.off, groups: cs.groups, nicks: cs.nicks || [], error: cs.error }); }
     return json_({ ok: false, error: 'Unknown action.' });
@@ -630,7 +631,7 @@ function syncCompanySheet_(full) {
     var model = rows.map(function (r) { return ss.getSheetByName(String(r[tabCol]).trim()); }).filter(function (x) { return x && x.getName() !== tab; })[0];
     var st;
     if (model) { st = model.copyTo(ss).setName(tab); var lr = st.getLastRow(); if (lr > 2) st.getRange(3, 1, lr - 2, st.getMaxColumns()).clearContent(); }
-    else { st = ss.insertSheet(tab); st.appendRow(['Paste the schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.']); st.appendRow(['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage']); st.setFrozenRows(2); }
+    else { st = ss.insertSheet(tab); st.appendRow(['Paste the schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional. The last columns are optional: Per-dancer arrival (Ava 7:15 AM, Mia 7:45 AM) when dancers in one dance arrive at different times, and the (this comp) columns to change a costume detail for this competition only.']); st.appendRow(['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage', 'Per-dancer arrival', 'Tights (this comp)', 'Hair (this comp)', 'Hairpiece (this comp)', 'Shoes (this comp)', 'Accessories (this comp)', 'Props (this comp)']); st.setFrozenRows(2); }
     st.getRange(1, 1).setValue('Paste the ' + name + ' schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.');
     added.push(name + ' (tab “' + tab + '”)');
   });

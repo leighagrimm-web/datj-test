@@ -107,7 +107,7 @@ for line in ['Company sheet: rehearsals and competitions in one place', '',
              'Dates, place and address are not kept here: they come from the competition’s date on the Studio calendar, so moving a competition is one edit there.',
              'Routines tab: once a season (song, dancers, costume). Groups tab: who is in each group dance.',
              'Nicknames tab: dancers written two ways (Abigail M / Abby M). Searching either name finds both, on Company Central and in dancer calendars.',
-             'Schedule tabs (VIP, HOF, WCTE, BTS): paste each schedule when it comes in: Day (Fri 3/12), Entry #, Song, Arrival, Est. performance, Note, Stage.',
+             'Schedule tabs (VIP, HOF, WCTE, BTS): paste each schedule when it comes in: Day (Fri 3/12), Entry #, Song, Arrival, Est. performance, Note, Stage. Optional: Per-dancer arrival (Ava 7:15 AM, Mia 7:45 AM) and the (this comp) columns, which change a costume detail for that competition only.',
              '', 'Every dancer calendar subscribed from Company Central picks up changes here within about 10 minutes.',
              'Studio dates (breaks, autopay, events) are on the Studio calendar in the admin, not here.']:
     ws0.append([line])
@@ -142,7 +142,7 @@ sheet('Nicknames', 'Dancers who go by more than one name. Name = one way it is w
       ['Name', 'Also goes by'], [], [28, 60])
 for c in comps:
     sheet(c[0], 'Paste the ' + c[1] + ' schedule here when it comes in. For awards, type AWARDS as the Song. Stage is optional.',
-          ['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage'], [], [10, 9, 26, 10, 16, 30, 8])
+          ['Day', 'Entry #', 'Song', 'Arrival', 'Est. performance', 'Note', 'Stage', 'Per-dancer arrival', 'Tights (this comp)', 'Hair (this comp)', 'Hairpiece (this comp)', 'Shoes (this comp)', 'Accessories (this comp)', 'Props (this comp)'], [], [10, 9, 26, 10, 16, 30, 8, 26, 14, 22, 20, 14, 18, 14])
 # Same arrival reminders as the template (generic, no names)
 try:
     t = openpyxl.load_workbook(HERE + '/Competition_Workbook_TEMPLATE.xlsx')['Arrival reminders']

@@ -208,10 +208,11 @@ var FEED = (function () {
         };
         var seenW = {}, freeAt = null;
         mine.forEach(function (r) {
-          var aw = awardFor(r), a = mins(r.arrive), pf = mins(r.perf);
+          var own = (r.arriveBy || []).filter(function (e) { return hitQ(e.n); }).map(function (e) { return mins(e.t); }).filter(function (v) { return v != null; }).sort(function (x, y) { return x - y; })[0];
+          var aw = awardFor(r), a = own != null ? own : mins(r.arrive), pf = mins(r.perf), aTxt = own != null ? fmtT(String(Math.floor(own / 60)) + ':' + pad(own % 60)) : r.arrive;
           if (a != null && (freeAt == null || a - freeAt >= 120))
-            out.push({ uid: c.id + '-' + iso + '-arr-' + r.num, date: iso, t0: clock(r.arrive), t1: clock(r.perf), title: 'Arrive: ' + c.name + (prelim ? tag : ' (final)'), where: where,
-              desc: 'Arrive ' + r.arrive + ' for #' + r.num + ' ' + r.song + ' (on stage ~' + r.perf + ')\n' + r.dancers + (r.stage ? ' · ' + r.stage : '') + foot });
+            out.push({ uid: c.id + '-' + iso + '-arr-' + r.num, date: iso, t0: aTxt ? clock(aTxt) : clock(r.arrive), t1: clock(r.perf), title: 'Arrive: ' + c.name + (prelim ? tag : ' (final)'), where: where,
+              desc: 'Arrive ' + aTxt + ' for #' + r.num + ' ' + r.song + ' (on stage ~' + r.perf + ')\n' + r.dancers + (r.stage ? ' · ' + r.stage : '') + foot });
           out.push({ uid: c.id + '-' + iso + '-' + r.num, date: iso, t0: clock(r.perf), t1: later(clock(r.perf), 5), title: '#' + r.num + ' ' + r.song + ' on stage' + (r.stage ? ' ' + String(r.stage).replace(/^\s*stage\s*/i, '') : '') + tag, where: where,
             desc: r.dancers + (r.stage ? ' · ' + r.stage : '') + (r.note ? '\n' + r.note : '') + foot });
           if (aw) {
@@ -302,6 +303,8 @@ var FEED = (function () {
     return { rehearsals: reh, off: off, nicks: nicks };
   }
   // Competition workbook: Competitions, Routines, Groups + one schedule tab per competition (same rules as the admin)
+  // Per-dancer arrival: "Ava M. 7:15 AM, Mia R. 7:45 AM" -> [{ n: 'Ava M.', t: '7:15 AM' }, ...]
+  function arriveBy(txt) { return String(txt || '').split(/[;,\n]+/).map(function (x) { var m = /^\s*(.+?)\s*[:\-–]?\s*(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)\s*$/i.exec(x); return m && mins(m[2]) != null ? { n: m[1].trim(), t: fmtT(m[2]) } : null; }).filter(Boolean); }
   function readComps(tab) {
     var R = {}; table(tab('Routines')).forEach(function (r) { var s = col(r, 'song'); if (s) R[s.toLowerCase()] = r; });
     var groups = {}; table(tab('Groups'), 2).forEach(function (r) { var g = col(r, 'group'), n = col(r, 'dancers'); if (g && n && !/^e\.g\./i.test(g)) groups[g] = n.split(/\s*(?:,|&|\band\b|\n)\s*/i).map(function (x) { return x.trim(); }).filter(Boolean); });
@@ -317,7 +320,7 @@ var FEED = (function () {
         var song = col(r, 'song');
         if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
         var x = R[song.toLowerCase()] || {};
-        D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), arrive: fmtT(col(r, 'arrival')), perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') });
+        D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), arrive: fmtT(col(r, 'arrival')), arriveBy: arriveBy(col(r, 'per-dancer')), perf: fmtT(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') });
       });
       var tMin = function (r) { var v = mins(r.perf); if (v == null) v = mins(r.arrive); return v == null ? 1e9 : v; };
       days.forEach(function (d) { d.rows.sort(function (a, b) { return tMin(a) - tMin(b); }); });

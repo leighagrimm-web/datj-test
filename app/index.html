@@ -171,7 +171,11 @@ details.dn.mine{background:#EAF7F7}
 .updf{margin-top:8px}
 .updf summary{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#007A80;cursor:pointer;padding:4px 0}
 .updrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px}
-.updrow select{flex:1;min-width:0;border:1px solid #CCC;padding:9px 8px;font-size:14px;background:#fff;border-radius:0}
+.updrow select,.updrow input{flex:1;min-width:0;border:1px solid #CCC;padding:9px 8px;font-size:16px;background:#fff;border-radius:0}
+.pkhint{font-size:12px;color:#555;margin-top:6px;line-height:1.4}
+.cosnote{font-size:13px;color:#444;margin:8px 0 12px;line-height:1.4}
+.check.cos{align-items:flex-start;padding:12px 0}.check.cos .box{margin-top:2px}.cbody{flex:1;min-width:0}.ct{font-size:16px;font-weight:700;letter-spacing:-.01em}.cw{font-size:12px;color:#555;margin:2px 0 8px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}.cpill{font-size:12px;padding:5px 8px;background:#F2F2F2;line-height:1.35}.cpill small{display:block;color:#7A5200;font-size:11px}.cpill.chg{background:#FFE08A}
 .gapline{font-size:12px;color:#007A80;font-weight:700;letter-spacing:.04em;padding:7px 4px 7px 94px;border-bottom:1px solid #E5E5E5;background:#fff}
 .nowb{color:#007A80}
 .mk{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
@@ -310,18 +314,14 @@ a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;co
       <div id="lineSum"></div>
       <div class="chips" id="dayChips"></div>
       <div class="chips" id="stageChips"></div>
-      <input class="search" id="q" type="search" placeholder="Search a dance, dancer, team or teacher" aria-label="Search the lineup">
+      <input class="search" id="q" type="search" placeholder="Search a dance, studio, dancer, team or teacher" aria-label="Search the lineup">
       <div id="lineList"></div>
     </div>
     <div id="lnCos" hidden>
-      <p class="lbl">Costume checklist · <span id="cnt">3</span> of 5 packed</p>
+      <p class="lbl" id="cosLbl">Costume checklist</p>
       <div class="prog"><i id="bar"></i></div>
+      <p class="cosnote" id="cosNote"></p>
       <div id="checks">
-        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Costume</div>
-        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Tights</div>
-        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Shoes</div>
-        <div class="check"><button class="box cb" aria-pressed="false" aria-label="Not packed"></button>Hair and makeup kit</div>
-        <div class="check"><button class="box cb" aria-pressed="false" aria-label="Not packed"></button>Water bottle</div>
       </div>
     </div>
   </main>
@@ -409,14 +409,26 @@ const TITLES = ['Golden Hour','Rise','Wild Hearts','Paper Planes','Electric','Su
 const STAGES = ['Stage 1', 'Stage 2'];
 const TEACH = ['Ms. Dana', 'Mr. Chris', 'Ms. Priya', 'Ms. Jo', 'Mr. Sam', 'Ms. Lena'];
 const STYLES = ['Jazz', 'Lyrical', 'Hip hop', 'Contemporary', 'Tap', 'Musical theater', 'Acro'];
-const PROD = { 13: 9, 25: 9 };   // productions and lines run longer than the usual 3 minutes
-const DANCES = TITLES.map((t, i) => {
-  const n = i + 1, ti = i % 6, team = TEAMS[ti], pool = DANCERS.filter(d => d.team === team);
-  const kind = PROD[n] ? 'Production' : i % 3 === 0 ? 'Group' : i % 3 === 1 ? 'Duet' : 'Solo';
+const PROD_I = { 12: 9, 24: 9 };   // productions and lines run longer than the usual 3 minutes (by position in our list)
+const OTHER = ['Starlight Dance Co.', 'Move Studio', 'Pointe of View', 'Rhythm Nation', 'Center Stage Academy', 'Jazz Hands Collective', 'Elevate Dance', 'Spotlight Studio'];
+const OTITLES = ['Fearless','Marigold','Heartbeat','Tangled','Rooftop','Wildflower','Satellite','Paper Moon','Clockwork','Ember','Tailwind','Sugar Rush','Afterglow','Mirage','Pinwheel','Hollywood','Sunburst','Cobalt','Daybreak','Merry-Go-Round','Backstage','Fandango','Lighthouse','Spellbound','Cherry Pop','Blue Hour','Pulse','Harvest Moon','Starstruck','Gypsy Rose','Jukebox','Summit','Twirl','Confetti','Wanderlust','Honeycomb','Raindrop','Showtime','Glitter','Boomerang','Whirlwind','Sunday Drive','Trampoline','Lemonade','Moonwalk','Butterfly','Parade','Quicksilver','Hummingbird','Kismet','Birdsong','Zenith','Marquee','Jitterbug','Lantern','Roller Coaster','Bluebird','Showcase','Cinnamon','Stargazer','Tumbleweed','Applause','Nightingale','Cartography','Daffodil','Snapshot','Rendezvous','Sidewalk','Trapeze','Voltage','Waltz','Yesterday','Zephyr','Origami','Pirouette','Radiant','Sonnet','Tinsel','Umbrella','Vivid','Windmill','Xylophone','Young Hearts'];
+const OKINDS = ['Group', 'Solo', 'Duet', 'Small group', 'Solo', 'Group'];
+const DANCES = []; let NUM = 0, OI = 0;
+TITLES.forEach((t, i) => {
+  const ti = i % 6, team = TEAMS[ti], pool = DANCERS.filter(d => d.team === team);
+  const kind = PROD_I[i] ? 'Production' : i % 3 === 0 ? 'Group' : i % 3 === 1 ? 'Duet' : 'Solo';
   const who = kind === 'Group' || kind === 'Production' ? pool : kind === 'Duet' ? [pool[(i >> 1) % 4], pool[((i >> 1) + 1) % 4]] : [pool[(i >> 1) % 4]];
   const day = Math.floor(i / 14), j = i % 14;
-  return { n, title: t, team, kind, who, day, stage: STAGES[j % 2], teacher: TEACH[ti], style: STYLES[i % 7], len: PROD[n] || 3, mins: 0 };
+  const arr = kind === 'Duet' ? { [who[1].id]: 30 } : {};   // a duet partner who arrives later: each dancer can have their own arrival
+  DANCES.push({ n: ++NUM, title: t, team, kind, who, day, stage: STAGES[j % 2], teacher: TEACH[ti], style: STYLES[i % 7], len: PROD_I[i] ? 9 : 3, mins: 0, arr, idx: i });
+  [0, 1].forEach(k => { const ok = OKINDS[OI % OKINDS.length]; DANCES.push({ n: ++NUM, title: OTITLES[OI % OTITLES.length], other: true, studio: OTHER[OI % OTHER.length], team: '', kind: ok, who: [], day, stage: STAGES[(j + k) % 2], teacher: '', style: STYLES[(OI * 3) % 7], len: 3, mins: 0, arr: {} }); OI++; });
 });
+/* What each dancer wears and brings. Each routine has a standard list; a competition can change a piece for that competition only (the sheet's "(this comp)" columns). */
+const CBASE = { Jazz: { Tights: 'Tan', Hair: 'High ponytail', Shoes: 'Tan jazz shoes' }, Lyrical: { Tights: 'Tan', Hair: 'Low bun', Shoes: 'Foot undies' }, 'Hip hop': { Tights: 'None', Hair: 'Half-up', Shoes: 'Black sneakers' }, Contemporary: { Tights: 'Tan', Hair: 'Low bun', Shoes: 'Barefoot' }, Tap: { Tights: 'Tan', Hair: 'High ponytail', Shoes: 'Black tap shoes' }, 'Musical theater': { Tights: 'Tan', Hair: 'Curls, half-up', Shoes: 'Tan jazz shoes' }, Acro: { Tights: 'Tan', Hair: 'Tight bun', Shoes: 'Barefoot' } };
+const CITEMS = ['Tights', 'Hair', 'Hairpiece', 'Shoes', 'Accessories', 'Props'];
+DANCES.forEach(d => { if (d.other) return; const b = CBASE[d.style] || {}; d.cost = { base: Object.assign({}, b, d.kind === 'Production' ? { Accessories: 'Gloves', Props: 'Folding chair' } : d.idx % 4 === 0 ? { Hairpiece: 'Sparkle clip' } : {}), comp: d.idx % 5 === 0 ? { Hair: 'Tight bun (earlier call time, so no curls)' } : d.idx % 7 === 3 ? { Shoes: 'Black jazz shoes' } : {} }; });
+const OFF = d => d.kind === 'Production' ? 60 : 45;                       // usual minutes before the dance
+const arrOf = (d, w) => (d.arr && d.arr[w.id]) || OFF(d);
 /* The venue's full order for each day and stage: dances, a judges break, then awards. Gap = the buffer the venue builds in between dances. */
 const GAP = 6;
 const SEQ = [0, 1, 2].map(day => { const o = {}; STAGES.forEach(st => { let t = 480 + day * 30; const items = [];
@@ -426,6 +438,7 @@ const SEQ = [0, 1, 2].map(day => { const o = {}; STAGES.forEach(st => { let t = 
   items.push({ kind: 'awards', label: 'Awards', day, stage: st, mins: t, len: 20 });
   items.forEach((x, idx) => { x.idx = idx; }); o[st] = items; }); return o; });
 const DAYS = ['Friday, Apr 9', 'Saturday, Apr 10', 'Sunday, Apr 11'];
+const COMPNAME = 'Hall of Fame';
 const REH = [
   { d: 'Wednesday', t: '5:00–6:00 pm', team: 'Mini', what: 'Team rehearsal', room: 'Studio A' },
   { d: 'Wednesday', t: '5:00–6:00 pm', team: 'Junior', what: 'Team rehearsal', room: 'Studio B' },
@@ -451,7 +464,7 @@ let PREV = 'home';
 let STAGE = 'All', DAYSEL = 'all', VIEW = 'schedule', FINAL = false, TOPIC = 'start';
 const COMP = { venueQ: 'Renaissance Schaumburg Convention Center Hotel, Schaumburg, IL', posted: '03/28 4:10 pm', finalAt: '03/30 2:05 pm' };
 const MAPS = q => (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent(q);
-const whoTxt = d => d.kind === 'Group' || d.kind === 'Production' ? d.team + ' Company' : d.who.map(w => w.name).join(' & ');
+const whoTxt = d => d.other ? d.studio : d.kind === 'Group' || d.kind === 'Production' ? d.team + ' Company' : d.who.map(w => w.name).join(' & ');
 const TOPICS = [
   { id: 'start', i: 'flag', t: 'Start Here', d: 'New to Company? Begin here.', s: [{ h: 'Welcome', x: ['Sample text. The real welcome and first steps come from Company Central.', 'Make sure you can log in to the Parent Portal.'] }, { h: 'First two weeks', x: ['Sign the contract and the season info form.', 'Order costumes and tights.', 'Add the rehearsal schedule to your calendar.'] }] },
   { id: 'attend', i: 'cal', t: 'Attendance Rules', d: 'Allowed misses and how to report one.', s: [{ h: 'Allowed misses', x: ['Weekly team rehearsals: up to 3', 'Saturday routine rehearsals, January–May: up to 3'] }, { h: 'Reporting an absence', x: ['Report every absence in the Parent Portal before rehearsal.'] }] },
@@ -507,8 +520,8 @@ function addMark(n, type) {
 }
 function stageBlock(st) {
   const L = stageState(0, st), seq = SEQ[0][st], firstD = seq.find(x => x.kind === 'dance');
-  const opts = seq.filter(x => x.kind === 'dance').map(x => '<option value="' + x.d.n + '">#' + x.d.n + ' ' + x.d.title + '</option>').join('');
-  const upd = '<details class="updf"><summary>Update ' + st + '</summary><div class="updrow"><select id="pick-' + st.replace(' ', '') + '" aria-label="Dance number">' + opts + '</select><button class="mini" data-pk="' + st + '|start">Started</button><button class="mini ghost" data-pk="' + st + '|done">Done</button></div></details>';
+  const nums = seq.filter(x => x.kind === 'dance').map(x => x.d.n), sid = st.replace(' ', '');
+  const upd = '<details class="updf"><summary>Update ' + st + '</summary><div class="updrow"><input class="pickn" id="pickn-' + sid + '" data-st="' + st + '" type="number" inputmode="numeric" min="1" placeholder="Dance #" aria-label="Dance number on ' + st + '"><button class="mini" data-pk="' + st + '|start">Started</button><button class="mini ghost" data-pk="' + st + '|done">Done</button></div><div class="pkhint" id="pkh-' + sid + '">Type the number the stage is on. Any dance counts, not only ours. ' + st + ' runs #' + nums[0] + ' to #' + nums[nums.length - 1] + ' today.</div></details>';
   if (!L) return '<div class="lstg"><div class="l1"><b>' + st + '</b><span class="bd">No updates yet</span></div><div class="lsub">First dance is #' + firstD.d.n + ' at ' + fmt(firstD.mins) + '. Be the first to mark it started.</div>' + upd + '</div>';
   const it = L.seq[L.cur], nd = L.seq.slice(L.cur + 1).find(x => x.kind === 'dance'), lm = L.last.m;
   let badge, line, sub;
@@ -526,7 +539,7 @@ function liveCardHTML() {
   h += STAGES.map(stageBlock).join('');
   if (ROLE === 'staff') MARKS.filter(m => m.flag && !m.undone).forEach(m => { const d = DANCES.find(z => z.n === m.n); h += '<div class="flag">A parent marked #' + m.n + ' ' + d.title + ' ' + (m.type === 'start' ? 'started' : 'done') + ' at ' + fmt(m.t) + ', which conflicts with the latest studio update.<br><button class="mini" data-accept="' + m.id + '">Accept</button><button class="mini ghost" data-dismiss="' + m.id + '">Dismiss</button></div>'; });
   const mine = MINE.length ? DANCES.filter(d => d.day === 0 && isMine(d)).map(d => ({ d, it: SEQ[0][d.stage].find(x => x.kind === 'dance' && x.d === d) })).map(x => Object.assign(x, { inf: itemInfo(x.it) })).filter(x => x.inf.s !== 'done').sort((a, b) => a.inf.t - b.inf.t)[0] : null;
-  if (mine) { const ab = Math.min(mine.it.mins, mine.inf.t) - 45;
+  if (mine) { const ab = Math.min(mine.it.mins, mine.inf.t) - myArr(mine.d);
     h += '<div class="nextd"><b>Next for your dancers</b>#' + mine.d.n + ' ' + mine.d.title + ' · ' + mine.d.stage + '<br>' + (mine.inf.s === 'now' ? 'On stage now' : 'Expected ' + fmt(mine.inf.t) + (Math.abs(mine.inf.t - mine.it.mins) >= 2 ? ' (scheduled ' + fmt(mine.it.mins) + ')' : ' (on schedule)')) + (mine.inf.s === 'now' ? '' : '<br>') + (mine.inf.s === 'now' ? '' : ab <= NOW ? '<b style="display:inline;letter-spacing:0">Head to the venue now.</b> Check-in time has started.' : 'Arrive by ' + fmt(ab) + (mine.inf.t < mine.it.mins - 1 ? ' (earlier than posted, since the stage is running ahead)' : '')) + '</div>'; }
   h += '<div class="demo">Demo: pretend it is <input type="time" id="nowT" value="' + hh + ':' + mm + '"> <button data-reset="1">Reset demo</button></div><div class="demo2"><button data-role="parent" class="' + (ROLE === 'parent' ? 'on' : '') + '">Parent view</button><button data-role="staff" class="' + (ROLE === 'staff' ? 'on' : '') + '">Studio staff view</button><button data-demoday="1">Not competition day</button><button data-togfinal="1">Show as ' + (FINAL ? 'preliminary' : 'final') + '</button></div></div>';
   return h;
@@ -536,6 +549,9 @@ const $ = id => document.getElementById(id);
 const mineTeams = () => new Set(DANCERS.filter(d => MINE.includes(d.id)).map(d => d.team));
 const fmt = m => { m = Math.round(m); const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return ((h + 11) % 12 + 1) + ':' + mm + (h < 12 ? ' am' : ' pm'); };
 const isMine = d => d.who.some(w => MINE.includes(w.id));
+const myArr = d => { const o = d.who.filter(w => MINE.includes(w.id)).map(w => arrOf(d, w)); return o.length ? Math.max.apply(null, o) : OFF(d); };   // earliest arrival among my dancers = the biggest offset
+const arrivalHTML = (d, base) => { if (d.other || !d.who.length) return ''; const o = d.who.map(w => ({ w: w, v: arrOf(d, w) })); if (o.every(x => x.v === o[0].v)) return 'Everyone arrives by <b>' + fmt(base - o[0].v) + '</b>'; return 'Arrive by dancer: ' + o.map(x => '<b>' + x.w.name + '</b> ' + fmt(base - x.v)).join(' · '); };
+const dayArr = (di) => { const m = {}; DANCES.filter(d => d.day === di && isMine(d)).forEach(d => d.who.filter(w => MINE.includes(w.id)).forEach(w => { const t = d.mins - arrOf(d, w); m[w.name] = Math.min(m[w.name] == null ? 1e9 : m[w.name], t); })); return Object.keys(m).map(n => ({ n: n, t: m[n] })).sort((a, b) => a.t - b.t); };
 const dayDiff = a => { const n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((new Date(a[0], a[1], a[2]) - n) / 86400000); };
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -584,17 +600,19 @@ function render() {
   $('lnStatus').innerHTML = FINAL
     ? '<div class="stat fin"><b>Final schedule</b>Posted ' + COMP.finalAt + '. Times are set.</div>'
     : '<div class="stat pre"><b>Preliminary schedule</b>Times can change. Posted ' + COMP.posted + '. The final schedule will replace this one.</div>';
-  $('viewChips').innerHTML = [['schedule', 'Schedule'], ['costumes', 'Costume checklist']].map(x => '<button class="chip' + (VIEW === x[0] ? ' on' : '') + '" data-vc="' + x[0] + '">' + x[1] + '</button>').join('');
-  $('lnSched').hidden = VIEW !== 'schedule'; $('lnCos').hidden = VIEW !== 'costumes';
+  $('viewChips').innerHTML = [['schedule', 'Schedule'], ['order', 'Full order'], ['costumes', 'Costume checklist']].map(x => '<button class="chip' + (VIEW === x[0] ? ' on' : '') + '" data-vc="' + x[0] + '">' + x[1] + '</button>').join('');
+  $('lnSched').hidden = VIEW === 'costumes'; $('lnCos').hidden = VIEW !== 'costumes';
   $('dayChips').innerHTML = [['all', 'All days'], [0, 'Fri'], [1, 'Sat'], [2, 'Sun']].map(x => '<button class="chip' + (DAYSEL === x[0] ? ' on' : '') + '" data-day="' + x[0] + '">' + x[1] + '</button>').join('');
   $('stageChips').innerHTML = ['All'].concat(STAGES).map(x => '<button class="chip' + (STAGE === x ? ' on' : '') + '" data-stage="' + x + '">' + (x === 'All' ? 'All stages' : x) + '</button>').join('');
   // live status: only on competition day
   $('live').innerHTML = DEMO_DAY ? liveCardHTML() : '<div class="demo2" style="margin-bottom:12px"><button data-demoday="1">Demo: switch to competition day</button></div>';
+  const full = VIEW === 'order';
   const mineAll = DANCES.filter(isMine);
-  if (MINE.length) {
-    $('lineSum').innerHTML = '<div class="dcards">' + DAYS.map((dn, di) => { const ds = mineAll.filter(d => d.day === di).sort(byTime); return '<div class="dcard"><small>' + dn.split(',')[0].slice(0, 3) + '</small>' + (ds.length ? '<b>' + fmt(ds[0].mins - 45) + '</b><span>arrive by · ' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span>' : '<b>Off</b><span>no dances</span>') + '</div>'; }).join('') + '</div>';
+  if (MINE.length && !full) {
+    $('lineSum').innerHTML = '<div class="dcards">' + DAYS.map((dn, di) => { const ds = mineAll.filter(d => d.day === di).sort(byTime); return '<div class="dcard"><small>' + dn.split(',')[0].slice(0, 3) + '</small>' + (ds.length ? '<b>' + fmt(Math.min.apply(null, ds.map(d => d.mins - myArr(d)))) + '</b><span>arrive by · ' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span>' : '<b>Off</b><span>no dances</span>') + '</div>'; }).join('') + '</div>';
   } else $('lineSum').innerHTML = '';
-  if (MODE === 'mine' && !MINE.length) { $('lineList').innerHTML = emptyHTML('their dances'); }
+  document.querySelector('#lnSched .segbox').hidden = full;
+  if (!full && MODE === 'mine' && !MINE.length) { $('lineList').innerHTML = emptyHTML('their dances'); }
   else {
     let h = '';
     DAYS.forEach((dn, di) => {
@@ -602,33 +620,35 @@ function render() {
       const live = DEMO_DAY && di === 0;
       const myStages = new Set(mineAll.filter(d => d.day === di).map(d => d.stage));
       let items = []; STAGES.forEach(st => SEQ[di][st].forEach(x => { if (!stageOK(x)) return;
-        if (x.kind === 'dance') { if (MODE === 'mine' && !isMine(x.d)) return; if (q && !(x.d.title + ' ' + x.d.team + ' ' + x.d.kind + ' ' + x.d.teacher + ' ' + x.d.style + ' #' + x.d.n + ' ' + whoTxt(x.d) + ' ' + x.d.who.map(w => w.name).join(' ')).toLowerCase().includes(q)) return; }
-        else { if (q) return; if (MODE === 'mine' && !myStages.has(st)) return; }
+        if (x.kind === 'dance') { if (!full) { if (x.d.other) return; if (MODE === 'mine' && !isMine(x.d)) return; } if (q && !(x.d.title + ' ' + (x.d.studio || '') + ' ' + x.d.team + ' ' + x.d.kind + ' ' + x.d.teacher + ' ' + x.d.style + ' #' + x.d.n + ' ' + whoTxt(x.d) + ' ' + x.d.who.map(w => w.name).join(' ')).toLowerCase().includes(q)) return; }
+        else { if (q) return; if (!full && MODE === 'mine' && !myStages.has(st)) return; }
         items.push({ x, inf: live ? itemInfo(x) : { s: 'future', t: x.mins, a: null } }); }));
       const nd = items.filter(i => i.x.kind === 'dance').length; if (!nd) return;
       items.sort((a, b) => a.inf.t - b.inf.t || (a.x.stage < b.x.stage ? -1 : 1));
       h += '<div class="dayh">' + dn + '<span>' + nd + (nd === 1 ? ' dance' : ' dances') + '</span></div>';
       const firstMine = mineAll.filter(d => d.day === di).sort(byTime)[0];
-      if (MINE.length && firstMine) h += '<div class="arr"><span>Your dancers: arrive by <b>' + fmt(firstMine.mins - 45) + '</b></span><span>first dance ' + fmt(firstMine.mins) + '</span></div>';
+      if (MINE.length && firstMine) { const da = dayArr(di), same = da.every(x => x.t === da[0].t);
+        h += '<div class="arr"><span>' + (same ? 'Your dancers: arrive by <b>' + fmt(da[0].t) + '</b>' : 'Arrive by: ' + da.map(x => x.n + ' <b>' + fmt(x.t) + '</b>').join(' · ')) + '</span><span>first dance ' + fmt(firstMine.mins) + '</span></div>'; }
       let prevEnd = null;
       items.forEach(({ x, inf }) => {
         const sc = '<span class="stg' + (x.stage === 'Stage 2' ? ' s2' : '') + '">' + x.stage + '</span>';
         if (x.kind !== 'dance') { h += '<div class="awd"><span class="tm"><b>' + (inf.s === 'done' ? 'Done' : fmt(inf.t)) + '</b></span><span class="t">' + x.label + ' · ' + x.len + ' min</span>' + sc + '</div>'; return; }
         const d = x.d, m = isMine(d);
-        if (MODE === 'mine' && prevEnd != null && inf.s !== 'done') { const g = Math.round(inf.t - prevEnd); if (g >= 0) h += '<div class="gapline">' + g + ' min until this one</div>'; }
+        if (!full && MODE === 'mine' && prevEnd != null && inf.s !== 'done') { const g = Math.round(inf.t - prevEnd); if (g >= 0) h += '<div class="gapline">' + g + ' min until this one</div>'; }
         if (inf.s !== 'done') prevEnd = inf.t + d.len;
         let tm;
         if (inf.s === 'done') tm = '<b>Done</b>' + (inf.a ? '<small>' + fmt(inf.t) + '</small>' : '');
         else if (inf.s === 'now') tm = '<b class="nowb">' + (inf.how === 'estimated' ? 'Probably now' : 'On stage') + '</b><small>' + fmt(inf.t) + '</small>';
-        else { const shifted = Math.abs(inf.t - d.mins) >= 2; tm = '<b>' + fmt(inf.t) + '</b>' + (shifted ? '<span class="was">' + fmt(d.mins) + '</span>' : '') + '<small>Arrive ' + fmt(Math.min(d.mins, inf.t) - 45) + '</small>'; }
+        else { const shifted = Math.abs(inf.t - d.mins) >= 2; tm = '<b>' + fmt(inf.t) + '</b>' + (shifted ? '<span class="was">' + fmt(d.mins) + '</span>' : '') + (d.other ? '' : '<small>Arrive ' + fmt(Math.min(d.mins, inf.t) - (m ? myArr(d) : OFF(d))) + '</small>'); }
         const ms = MARKS.filter(k => !k.undone && k.n === d.n).sort((a, b) => a.t - b.t);
         const nxtGap = SEQ[di][d.stage][x.idx + 1];
-        h += '<details class="dn' + (m ? ' mine' : '') + (inf.s === 'done' ? ' done' : '') + '"><summary><span class="tm">' + tm + '</span><span class="nm"><div class="t">#' + d.n + ' ' + d.title + '</div><div class="w">' + whoTxt(d) + '</div><div class="s">' + d.teacher + ' · ' + d.style + ' · ' + d.kind + '</div></span><span class="rt">' + sc + (m && MODE === 'all' ? '<span class="yt">Yours</span>' : '') + '</span></summary><div class="nn">' + d.who.map(w => w.name).join(', ') + '<br>' + d.team + ' · Arrive by ' + fmt(Math.min(d.mins, inf.t) - 45) + '<br>Dance length ' + d.len + ' min' + (nxtGap && nxtGap.kind === 'dance' ? ' · the venue schedules ' + GAP + ' min before the next dance on this stage' : '')
+        h += '<details class="dn' + (m ? ' mine' : '') + (inf.s === 'done' ? ' done' : '') + '"><summary><span class="tm">' + tm + '</span><span class="nm"><div class="t">#' + d.n + ' ' + d.title + '</div><div class="w">' + whoTxt(d) + '</div><div class="s">' + (d.other ? '' : d.teacher + ' · ') + d.style + ' · ' + d.kind + '</div></span><span class="rt">' + sc + (m && (MODE === 'all' || full) ? '<span class="yt">Yours</span>' : '') + '</span></summary><div class="nn">' + (d.other ? d.studio + ' · not one of ours' : d.who.map(w => w.name).join(', ') + '<br>' + d.team + ' · ' + arrivalHTML(d, Math.min(d.mins, inf.t))) + '<br>Dance length ' + d.len + ' min' + (nxtGap && nxtGap.kind === 'dance' ? ' · the venue schedules ' + GAP + ' min before the next dance on this stage' : '')
           + ms.map(k => '<div class="markline">' + (k.type === 'start' ? 'Started' : 'Done') + ' ' + fmt(k.t) + ' · ' + k.who + (k.flag ? ' · waiting for staff' : '') + (canUndo(k) ? '<button data-undo="' + k.id + '">Undo</button>' : '') + '</div>').join('')
           + (live ? '<div class="mk"><button class="mini" data-mk="' + d.n + '|start">Started now</button><button class="mini ghost" data-mk="' + d.n + '|done">Done now</button></div>' : '') + '</div></details>'; });
     });
     $('lineList').innerHTML = h || '<div class="empty"><p>Nothing matches that.</p></div>';
   }
+  count();
   // company central cards
   $('topics').innerHTML = TOPICS.map(t => '<button class="mrow" data-topic="' + t.id + '"><span class="ic"><svg width="22" height="22"><use href="#i-' + t.i + '"/></svg></span><span class="tx"><b>' + t.t + '</b><small>' + t.d + '</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>').join('');
   const tp = TOPICS.find(t => t.id === TOPIC) || TOPICS[0];
@@ -654,7 +674,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-togfinal]')) { FINAL = !FINAL; render(); return; }
   const sg = e.target.closest('[data-stage]'); if (sg) { STAGE = sg.dataset.stage; render(); return; }
   const mkb = e.target.closest('[data-mk]'); if (mkb) { const a = mkb.dataset.mk.split('|'); addMark(+a[0], a[1]); return; }
-  const pkb = e.target.closest('[data-pk]'); if (pkb) { const a = pkb.dataset.pk.split('|'), sel = $('pick-' + a[0].replace(' ', '')); addMark(+sel.value, a[1]); return; }
+  const pkb = e.target.closest('[data-pk]'); if (pkb) { const a = pkb.dataset.pk.split('|'), inp = $('pickn-' + a[0].replace(' ', '')), n = +inp.value; const hit = SEQ[0][a[0]].find(x => x.kind === 'dance' && x.d.n === n);
+    if (!hit) { toast(n ? '#' + n + ' is not on ' + a[0] + ' today. Check the number.' : 'Type the dance number first.'); return; } addMark(n, a[1]); return; }
   const acc = e.target.closest('[data-accept]'); if (acc) { const m = MARKS.find(k => String(k.id) === acc.dataset.accept); if (m) { m.flag = false; m.t = Math.max(m.t, NOW); } UPD = { d: '04/09', m: NOW }; SSC = {}; save(); render(); return; }
   const dis = e.target.closest('[data-dismiss]'); if (dis) { const m = MARKS.find(k => String(k.id) === dis.dataset.dismiss); if (m) m.undone = true; SSC = {}; save(); render(); return; }
   const rl = e.target.closest('[data-role]'); if (rl) { ROLE = rl.dataset.role; save(); render(); return; }
@@ -668,11 +689,24 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if (g.dataset.vc) VIEW = g.dataset.vc; show(g.dataset.go, g.dataset.scroll); return; }
   const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); return; }
   const tg = e.target.closest('.tg'); if (tg) { tg.classList.toggle('on'); return; }
-  const bx = e.target.closest('.cb'); if (bx) { const on = bx.classList.toggle('on'); bx.setAttribute('aria-pressed', on); bx.innerHTML = on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : ''; count(); }
+  const pk = e.target.closest('[data-pack]'); if (pk) { const n = pk.dataset.pack; if (PACK[n]) delete PACK[n]; else PACK[n] = 1; try { localStorage.setItem('datj-pack', JSON.stringify(PACK)); } catch (x) {} count(); return; }
 });
 document.addEventListener('change', e => { if (e.target.id === 'nowT') { const v = e.target.value.split(':'); NOW = +v[0] * 60 + +v[1]; SSC = {}; render(); } });
+document.addEventListener('input', e => { const t = e.target; if (!t.classList || !t.classList.contains('pickn')) return; const h = $('pkh-' + t.dataset.st.replace(' ', '')), n = +t.value, hit = n && SEQ[0][t.dataset.st].find(x => x.kind === 'dance' && x.d.n === n);
+  h.textContent = !t.value ? 'Type the number the stage is on. Any dance counts, not only ours.' : hit ? '#' + n + ' ' + hit.d.title + ' · ' + (hit.d.other ? hit.d.studio : 'ours, ' + whoTxt(hit.d)) : '#' + n + ' is not on ' + t.dataset.st + ' today.'; });
 $('q').addEventListener('input', render); $('dq').addEventListener('input', render);
-function count() { const n = document.querySelectorAll('#checks .cb.on').length; $('cnt').textContent = n; $('bar').style.width = (n / 5 * 100) + '%'; }
+let PACK = load('datj-pack', {});
+function costumeHTML() {
+  const mineD = DANCES.filter(d => !d.other && isMine(d));
+  if (!MINE.length) { $('cosLbl').textContent = 'Costume checklist'; $('cosNote').textContent = ''; $('bar').style.width = '0%'; return emptyHTML('their costume list'); }
+  const done = mineD.filter(d => PACK[d.n]).length; $('cosLbl').textContent = 'Costume checklist · ' + done + ' of ' + mineD.length + ' packed'; $('bar').style.width = (mineD.length ? done / mineD.length * 100 : 0) + '%';
+  const nchg = mineD.reduce((a, d) => a + Object.keys(d.cost.comp).length, 0);
+  $('cosNote').innerHTML = nchg ? '<b>' + nchg + ' change' + (nchg === 1 ? '' : 's') + ' for ' + COMPNAME + '</b> (shown in yellow). Everything else is the routine\'s usual list.' : 'Nothing is different for ' + COMPNAME + '. These are each routine\'s usual lists.';
+  return mineD.sort((a, b) => a.day - b.day || a.mins - b.mins).map(d => { const on = !!PACK[d.n];
+    const pills = CITEMS.filter(k => d.cost.comp[k] != null || d.cost.base[k]).map(k => { const c = d.cost.comp[k] != null; return '<span class="cpill' + (c ? ' chg' : '') + '"><b>' + k + ':</b> ' + (c ? d.cost.comp[k] : d.cost.base[k]) + (c && d.cost.base[k] ? '<small>Usually: ' + d.cost.base[k] + '</small>' : '') + '</span>'; }).join('');
+    return '<div class="check cos"><button class="box' + (on ? ' on' : '') + '" data-pack="' + d.n + '" aria-pressed="' + on + '" aria-label="Packed">' + (on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : '') + '</button><div class="cbody"><div class="ct">#' + d.n + ' ' + d.title + '</div><div class="cw">' + whoTxt(d) + ' · ' + DAYS[d.day].split(',')[0].slice(0, 3) + ' ' + fmt(d.mins) + '</div><div class="pills">' + pills + '</div></div></div>'; }).join('');
+}
+function count() { $('checks').innerHTML = costumeHTML(); }
 let tt; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
 $('days').textContent = Math.max(0, dayDiff([2027, 3, 9]));
 count(); render();

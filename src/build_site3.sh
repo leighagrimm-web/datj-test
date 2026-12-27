@@ -25,7 +25,7 @@ for f in glob.glob(out + '/*.html'):
     s = s.replace('<head>\n', '<head>\n' + tag, 1)
     open(f, 'w').write(s)
 PY
-mkdir -p $OUT/scripts/vendor && cp $R/scripts/studiopro.js $R/scripts/lineup.js $OUT/scripts/ && cp $R/scripts/vendor/*.js $OUT/scripts/vendor/ && cp $R/classes.json $OUT/ && cp $R/company.enc.json $R/recital.enc.json $R/Competition_Workbook_TEMPLATE.xlsx $R/Studio_Calendar_TEMPLATE.xlsx $R/Company_Calendar_TEMPLATE.xlsx $OUT/
+mkdir -p $OUT/scripts/vendor && cp $R/scripts/studiopro.js $R/scripts/lineup.js $R/scripts/rehearsals.js $OUT/scripts/ && cp $R/scripts/vendor/*.js $OUT/scripts/vendor/ && cp $R/classes.json $OUT/ && cp $R/company.enc.json $R/recital.enc.json $R/Competition_Workbook_TEMPLATE.xlsx $R/Studio_Calendar_TEMPLATE.xlsx $R/Company_Calendar_TEMPLATE.xlsx $OUT/
 # Admin prototype: same schedule + teacher data as the site
 python3 - "$OUT" "$R/classes.json" "$P/HomeH.dc.html" <<'PY'
 import sys, json, re

@@ -104,3 +104,45 @@ function lineupWrite_(req) {
     return out;
   } finally { lock.releaseLock(); }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Rehearsals read from Studio Pro's roll sheets (the admin shows them first; only the ticked ones come here).
+// req: { sheet: link, tab: 'Rehearsals', add: [[MM/DD/YYYY, day, start, end, studio, teacher, dancers or group, type, notes]] }
+// Only appends below the last row. Nothing already on the tab is changed or removed.
+function rehearsalWrite_(req) {
+  var id = sheetIdOf_(req.sheet); if (!id) return { ok: false, error: 'That doesn’t look like a Google Sheet link.' };
+  var tab = String(req.tab || 'Rehearsals').trim() || 'Rehearsals', add = Array.isArray(req.add) ? req.add : [];
+  if (!add.length) return { ok: false, error: 'Nothing to add.' };
+  if (add.length > 600) return { ok: false, error: 'That’s more rows than expected (over 600). Check the PDF and try again.' };
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(20000)) return { ok: false, error: 'Someone else is saving to the sheet. Try again in a moment.' };
+  try {
+    var ss; try { ss = SpreadsheetApp.openById(id); } catch (err) { return { ok: false, error: 'The studio’s Google account can’t open that sheet.' }; }
+    var sh = ss.getSheetByName(tab); if (!sh) return { ok: false, error: 'No tab named “' + tab + '” in that sheet.' };
+    var data = sh.getDataRange().getValues(), hi = -1;
+    for (var i = 0; i < Math.min(10, data.length); i++) if (/^date/i.test(String(data[i][0]).trim())) { hi = i; break; }
+    if (hi < 0) return { ok: false, error: 'Couldn’t find the header row (the one starting with “Date”) on the “' + tab + '” tab.' };
+    var head = data[hi].map(function (x) { return String(x).trim().toLowerCase(); });
+    var at = function (p) { return head.findIndex(function (h) { return h.indexOf(p) === 0; }); };
+    var C = { date: at('date'), day: at('day'), start: at('start'), end: at('end'), studio: at('studio'), teacher: at('teacher'), who: at('dancers'), type: at('type'), notes: at('notes') };
+    if (C.date < 0 || C.start < 0 || C.who < 0) return { ok: false, error: 'The “' + tab + '” tab needs Date, Start and Dancers or group columns.' };
+    var tz = ss.getSpreadsheetTimeZone(), keyOf = function (d, s, w) { return d + '|' + s + '|' + String(w).trim().toLowerCase(); }, have = {};
+    data.slice(hi + 1).forEach(function (r) {
+      var d = r[C.date] instanceof Date ? Utilities.formatDate(r[C.date], tz, 'MM/dd/yyyy') : String(r[C.date]).trim();
+      var s = r[C.start] instanceof Date ? Utilities.formatDate(r[C.start], tz, 'h:mm a').toUpperCase() : String(r[C.start]).trim().toUpperCase();
+      if (d) have[keyOf(d, s, r[C.who])] = 1;
+    });
+    var last = hi + 1; for (var k = data.length - 1; k > hi; k--) if (data[k].some(function (x) { return String(x).trim() !== ''; })) { last = k + 1; break; }
+    var next = last + 1, out = { ok: true, added: 0, skipped: [] };
+    add.forEach(function (r) {
+      var key = keyOf(String(r[0]).trim(), String(r[2]).trim().toUpperCase(), r[6]);
+      if (have[key]) { out.skipped.push(r[0] + ' ' + r[2] + ' ' + r[6]); return; }
+      have[key] = 1;
+      var put = function (c, v, fmt, conv) { if (c < 0 || v === '' || v == null) return; var rg = sh.getRange(next, c + 1), x = conv ? conv(v) : v; if (x == null) { rg.setValue(v); return; } rg.setValue(x); if (fmt) rg.setNumberFormat(fmt); };
+      put(C.date, r[0], 'mmm d, yyyy', lineupDate_); put(C.day, r[1]); put(C.start, r[2], 'h:mm am/pm', lineupTime_); put(C.end, r[3], 'h:mm am/pm', lineupTime_);
+      put(C.studio, r[4]); put(C.teacher, r[5]); put(C.who, r[6]); put(C.type, r[7]); put(C.notes, r[8]);
+      next++; out.added++;
+    });
+    SpreadsheetApp.flush();
+    return out;
+  } finally { lock.releaseLock(); }
+}

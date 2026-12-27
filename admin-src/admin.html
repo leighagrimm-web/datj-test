@@ -260,6 +260,7 @@
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="scripts/lineup.js" defer></script>
+<script src="scripts/rehearsals.js" defer></script>
 </head>
 <body>
 <div id="loadbar" aria-hidden="true"></div>
@@ -1469,6 +1470,8 @@
             const n = out.days.reduce((k, d) => k + d.rows.filter(r => !r.awards).length, 0);
             const gN = Object.keys(out.groups); compMsg = '✓ Read ' + n + ' routines for ' + esc(c.name) + ' from the “' + esc(wbSheet(compWb || { SheetNames: [] }, col(crow, 'tab') || col(crow, 'competition'))) + '” tab' + (gN.length ? ' and ' + gN.length + ' groups from the Groups tab (' + esc(gN.join(', ')) + ')' : '') + '.' + (out.missing.length ? ' <b>Not on the Routines tab:</b> ' + esc([...new Set(out.missing)].join(', ')) + ' (they’ll show without dancers or costume pieces).' : '');
             saveDraft(); render(); }
+  // Per-dancer arrival: a cell like "Ava M. 7:15 AM, Mia R. 7:45 AM" becomes [{ n: 'Ava M.', t: '7:15 AM' }, ...]
+  const arriveBy = (txt) => String(txt || '').split(/[;,\n]+/).map(x => { const m = /^\s*(.+?)\s*[:\-–]?\s*(\d{1,2}(?::\d{2})?\s*(?:[ap]\.?m\.?)?)\s*$/i.exec(x); return m && parseTime(m[2]) ? { n: m[1].trim(), t: fmtTime(m[2]) } : null; }).filter(Boolean);
   function parseWorkbook(wb, compRow) {
     const R = {}; readSheet(wb.Sheets[wbSheet(wb, 'Routines')] || {}).forEach(r => { const song = col(r, 'song'); if (song) R[song.toLowerCase()] = r; });
     const tab = col(compRow, 'tab') || col(compRow, 'competition'); const ws = wb.Sheets[wbSheet(wb, tab)]; if (!ws) return { error: 'No tab named “' + tab + '” in the workbook.' };
@@ -1480,7 +1483,7 @@
       const song = col(r, 'song'), D = days.find(x => dKey(x.day) === dKey(d));
       if (/^awards?$/i.test(song)) { D.rows.push({ awards: true, perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage') }); return; }
       const x = R[song.toLowerCase()] || {}; if (!R[song.toLowerCase()]) missing.push(song);
-      D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), choreo: col(x, 'choreo'), arrive: fmtTime(col(r, 'arrival')), perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage'), tights: col(x, 'tights'), hair: col(x, 'hair'), hairpiece: col(x, 'hairpiece'), shoes: col(x, 'shoes'), acc: col(x, 'access'), props: col(x, 'props') }); });
+      D.rows.push({ num: col(r, 'entry'), song: song, dancers: col(x, 'dancers'), choreo: col(x, 'choreo'), arrive: fmtTime(col(r, 'arrival')), perf: fmtTime(col(r, 'est')), note: col(r, 'note'), stage: col(r, 'stage'), arriveBy: arriveBy(col(r, 'per-dancer')), tights: col(r, 'tights (this') || col(x, 'tights'), hair: col(r, 'hair (this') || col(x, 'hair'), hairpiece: col(r, 'hairpiece (this') || col(x, 'hairpiece'), shoes: col(r, 'shoes (this') || col(x, 'shoes'), acc: col(r, 'accessories (this') || col(x, 'access'), props: col(r, 'props (this') || col(x, 'props') }); });
     const tMin = (r) => { const k = parseTime(r.perf) || parseTime(r.arrive); return k ? k[0] * 60 + k[1] : 1e9; };
     days.forEach(d => d.rows.sort((a, b) => tMin(a) - tMin(b))); days.sort((a, b) => { const x = dKey(a.day), y = dKey(b.day); return x < y ? -1 : x > y ? 1 : 0; });
     const arr = {}; readSheet(wb.Sheets[wbSheet(wb, 'Arrival reminders')] || {}, 2).forEach(r => { const h = col(r, 'heading'), it = col(r, 'point'); if (h && it) (arr[h] = arr[h] || []).push(it); });
@@ -1673,6 +1676,60 @@
     if (t.id === 'luFile') { const f = t.files && t.files[0]; if (!f) { LU.pages = null; LU.pdfName = ''; return render(); }
       LU.busy = 'Reading the PDF…'; LU.err = ''; LU.forId = compSel; render();
       luReadPdf(f).then(pages => { LU.pages = pages; LU.pdfName = f.name + ' (' + pages.length + ' pages)'; LU.busy = ''; render(); }).catch(err => { LU.pages = null; LU.pdfName = ''; LU.busy = ''; LU.err = (err && err.message) || 'Couldn’t read that PDF.'; render(); }); } });
+  // ---------- Bring in the rehearsals: Studio Pro's roll sheets (PDF) -> rows for the Rehearsals tab ----------
+  // Each class's name, teacher, day, time and dates are read; students' names, ages, birthdays and parents' phone numbers are never kept.
+  // The sheet stays the source of truth: this only drafts the rows, you tick the classes that look right, and nothing is removed.
+  let RH = { pdfName: '', pages: null, busy: '', err: '', msg: '', res: null, sel: {} };
+  async function rhRead(file) {
+    RH.busy = 'Reading the PDF…'; RH.err = ''; RH.msg = ''; RH.res = null; render();
+    try { await luLoadPdfjs(); const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = [];
+      for (let i = 1; i <= doc.numPages; i++) pages.push(window.DATJ_LINEUP.pageText((await (await doc.getPage(i)).getTextContent()).items));
+      RH.pages = pages; RH.pdfName = file.name + ' (' + pages.length + ' pages)'; RH.busy = ''; render();
+    } catch (err) { RH.pages = null; RH.pdfName = ''; RH.busy = ''; RH.err = (err && err.message) || 'Couldn’t read that PDF.'; render(); }
+  }
+  async function rhRun() {
+    const Rx = window.DATJ_REHEARSALS, url = draft.coEdit.sheet || draft.coEdit.compSheet, fail = (m) => { RH.busy = ''; RH.err = m; render(); };
+    RH.err = ''; RH.msg = ''; RH.res = null;
+    if (!url) return fail('Add the Company sheet link first (Open the sheet, at the top of this section).');
+    if (!Rx || !window.DATJ_LINEUP) return fail('The reader is still loading. Try again in a second.');
+    if (!RH.pages) return fail('Choose the roll sheets PDF first.');
+    const blocks = Rx.parse(RH.pages); if (!blocks.length) return fail('That doesn’t look like Studio Pro’s roll sheets. It should list “Roll Sheet: …” for each class. Print the season’s roll sheets to a PDF and try that file.');
+    RH.busy = 'Comparing with the sheet…'; render();
+    let existing; try { existing = (await luTabs(url, ['Rehearsals'])).Rehearsals; } catch (err) { return fail((err && err.message) || 'Couldn’t read the sheet.'); }
+    if (!existing) return fail('Couldn’t read the Rehearsals tab. Is the sheet shared so the admin can see it?');
+    const hi = existing.findIndex(r => /^date/i.test(String(r[0]).trim())), known = [...new Set(existing.slice(hi + 1).map(r => String(r[5] || '').trim()).filter(Boolean))];
+    const made = Rx.rows(blocks, known), plan = Rx.plan(made, existing);
+    RH.sel = {}; RH.res = { blocks: blocks, made: made, plan: plan, sheetUrl: url }; RH.busy = ''; render();
+  }
+  async function rhWrite() {
+    const R = RH.res; if (!R) return; const rows = R.plan.add.filter(m => RH.sel[m.block] !== false).map(m => window.DATJ_REHEARSALS.forSheet(m));
+    if (!rows.length) return toast('Nothing is ticked.');
+    if (!ENV) return toast('Prototype: nothing was written. In the live admin this adds ' + rows.length + ' rows to the Rehearsals tab.');
+    RH.busy = 'Writing to the sheet…'; render();
+    const res = await api('rehearsalwrite', { sheet: R.sheetUrl, tab: 'Rehearsals', add: rows });
+    RH.busy = ''; if (!res.ok) { RH.err = res.error || 'Couldn’t write to the sheet.'; return render(); }
+    RH.res = null; RH.err = ''; RH.msg = '✓ ' + res.added + ' rehearsals added to the Rehearsals tab.' + (res.skipped && res.skipped.length ? ' Already there, left alone: ' + res.skipped.length + '.' : '') + ' Now fill in the studio (room) for each one on the tab, then use “Check the sheet for updates”.'; render();
+  }
+  function rhPanel() {
+    const R = RH.res; let h = '<div class="panel"><p class="hint" style="margin: 0 0 10px;">Brittany prints the season’s roll sheets from Studio Pro (Seasons → the season → Roll Sheets → print or save as PDF) and picks that file here. The classes, teachers, days, times and dates are read into rows for the Rehearsals tab, so nobody types them in. You check the list, then it goes on the tab. Students’ names, ages, birthdays and parents’ phone numbers on the roll sheets are not kept. Studio Pro has no room, so the Studio column stays empty for you to fill in.</p>'
+      + '<div class="field"><label for="rhFile">Studio Pro roll sheets (PDF)</label><input id="rhFile" type="file" accept="application/pdf,.pdf">' + (RH.pdfName ? '<p class="hint">' + esc(RH.pdfName) + '</p>' : '') + '</div>'
+      + '<button type="button" class="btn dark" data-rh="read"' + (RH.busy ? ' disabled' : '') + '>' + (RH.busy ? esc(RH.busy) : 'Read the rehearsals') + '</button>';
+    if (RH.err) h += '<div class="note" style="margin-top: 10px;">' + esc(RH.err) + '</div>';
+    if (RH.msg) h += '<div class="note" style="margin-top: 10px;">' + esc(RH.msg) + '</div>';
+    if (R) {
+      const P = R.plan, by = {}; P.add.forEach(m => { (by[m.block] = by[m.block] || []).push(m); });
+      const nOn = P.add.filter(m => RH.sel[m.block] !== false).length, cls = Object.keys(by);
+      h += '<div class="panel" style="margin: 14px 0 0;"><p style="margin: 0 0 4px;"><b>Read ' + R.blocks.length + ' classes: ' + R.made.length + ' rehearsals.</b></p><p class="hint" style="margin: 0 0 10px;">' + P.add.length + ' are new, ' + P.same.length + ' are already on the tab' + (P.differ.length ? ', ' + P.differ.length + ' clash with a different entry at the same time' : '') + '.</p>';
+      h += cls.map(c => { const ms = by[c], f = ms[0], l = ms[ms.length - 1], bad = ms.some(m => !m.ok);
+        return '<label style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer;"><input type="checkbox" data-rhsel="' + esc(c) + '"' + (RH.sel[c] !== false ? ' checked' : '') + ' style="margin-top: 4px;"><span><b>' + esc(f.row[6]) + '</b>' + (f.row[7] ? ' · ' + esc(f.row[7]) : '') + '<br><span class="hint">' + esc(f.row[5]) + ' · ' + esc(f.row[1]) + ' ' + esc(f.row[2]) + (f.row[3] ? '–' + esc(f.row[3]) : '') + ' · ' + ms.length + ' dates, ' + esc(f.row[0]) + ' to ' + esc(l.row[0]) + '</span>' + (bad ? '<br><span style="color: #b00020;">⚠ No time found on the roll sheet. Fix it on the tab.</span>' : '') + '</span></label>'; }).join('');
+      if (P.differ.length) h += '<p style="margin: 14px 0 0;"><b>Same time and teacher, different entry (left alone)</b></p>' + P.differ.slice(0, 12).map(m => '<p class="hint" style="margin: 4px 0;">' + esc(m.row[0]) + ' ' + esc(m.row[2]) + ' · ' + esc(m.row[5]) + ': roll sheet says “' + esc(m.row[6]) + '”, the tab has “' + esc(m.sheet.join('; ')) + '”</p>').join('') + (P.differ.length > 12 ? '<p class="hint">…and ' + (P.differ.length - 12) + ' more.</p>' : '');
+      h += '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;"><button type="button" class="btn primary" data-rh="write"' + (nOn ? '' : ' disabled') + '>Add ' + nOn + ' rehearsals to the Rehearsals tab</button><button type="button" class="btn ghost" data-rh="clear">Start over</button></div><p class="hint" style="margin: 8px 0 0;">Untick any class that isn’t right. Nothing already on the tab is changed or removed.</p></div>';
+    }
+    return h + '</div>';
+  }
+  document.addEventListener('change', (e) => { const t = e.target; if (!t) return;
+    if (t.dataset && t.dataset.rhsel !== undefined) { RH.sel[t.dataset.rhsel] = t.checked; render(); return; }
+    if (t.id === 'rhFile') { const f = t.files && t.files[0]; if (!f) { RH.pages = null; RH.pdfName = ''; return render(); } rhRead(f); } });
   let compOpenPrev = false;
   function compEditor() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; if (!c) return '';
     const rows = (c.days || []).reduce((n, d) => n + d.rows.filter(r => !r.awards).length, 0);
@@ -1800,13 +1857,14 @@
       + '<p style="margin-top: 10px;"><a class="btn" href="company-families.html?preview=draft" target="_blank" rel="noopener">Preview Company Central ↗</a></p><p class="hint">Opens the page with your unpublished changes. Families see it only after you Publish.</p></div></div>'
       + '<p class="hint" style="margin-top: 6px;">Setting up next season? Follow the steps under <a href="#season" data-go="season" style="text-decoration: underline;">New season</a>.</p></div>');
     const head = '<h1>🔒 Company Central</h1><p class="lede">The page Company families open with the password: what’s next, competition schedules and costume checklists, the rehearsal calendar and the handbook.</p>';
-    if (!co) return head + pwBox + (coBusy ? '<p class="lede">Loading the Company content…</p>' : openBox) + seasonBox + (coBusy || ENV ? '' : '<div class="note" style="margin-top: 14px;"><b>Prototype only:</b> this browser doesn’t know the Company password yet, so it can’t open the competition schedules, rehearsal calendar and handbook to edit. Enter it above once and they appear below; after that this browser remembers it. In the real admin (behind your login) everything shows right away.</div>');
+    const rhBox = sec('Rehearsals from Studio Pro', 'Fill the Rehearsals tab from Studio Pro’s roll sheets instead of typing every rehearsal.', rhPanel());
+    if (!co) return head + pwBox + (coBusy ? '<p class="lede">Loading the Company content…</p>' : openBox) + rhBox + seasonBox + (coBusy || ENV ? '' : '<div class="note" style="margin-top: 14px;"><b>Prototype only:</b> this browser doesn’t know the Company password yet, so it can’t open the competition schedules, rehearsal calendar and handbook to edit. Enter it above once and they appear below; after that this browser remembers it. In the real admin (behind your login) everything shows right away.</div>');
     const R = co.rehearsals || [], up = R.filter(r => r.date >= todayISO);
     // The Company sheet comes first: routines, rehearsals, days off, groups and every competition's schedule live in it
     const rehBox = sec('Company Routines and Rehearsals', 'All from your Company sheet: routines, rehearsals, days off, groups and each competition’s schedule. Keep editing it there: subscribed dancer calendars pick up changes within about 10 minutes, and Company Central when you Publish.',
           '<div class="panel"><p style="margin: 0 0 10px;"><b>' + R.length + ' rehearsals</b> on ' + new Set(R.map(r => r.date)).size + ' dates · ' + up.length + ' still to come · updated ' + esc(co.updated || '') + '</p>'
           + '<div class="row" style="margin-top: 4px; justify-content: flex-start; gap: 8px; flex-wrap: wrap;"><button type="button" class="btn dark" data-sheetcheck="1"' + (sheetRes && sheetRes.busy ? ' disabled' : '') + '>🔄 Check the sheet for updates</button>' + openSheet(draft.coEdit.sheet || draft.coEdit.compSheet) + '<span class="hint">Checks rehearsals, days off, groups and every competition’s schedule. Shows what changed and anything to fix; nothing goes live until you Publish.</span></div>' + sheetResHtml() + ((draft.coEdit.sheet || draft.coEdit.compSheet) ? '' : '<p class="hint">No Company sheet linked yet.</p>') + toSeason(!!(draft.coEdit.sheet || draft.coEdit.compSheet)) + '</div>');
-    return head + rehBox + pwBox + seasonBox
+    return head + rehBox + rhBox + pwBox + seasonBox
       + sec('Competition &amp; convention dates', 'The dates families see in the teal “Competitions &amp; convention” box, on the calendar and in Coming up. Each competition here also gets a spot under Competition schedules below.',
           listEditor({ key: 'cocal', noun: 'a competition or convention', noMove: true, sort: sortCal, get: compDates, add: it => draft.calendar.push(it), remove: it => { const i = draft.calendar.indexOf(it); if (i > -1) draft.calendar.splice(i, 1); },
             title: e => e.cname || 'New competition', sub: e => e.ckind + ' · ' + fmtRange(e.start, e.end) + (e.where ? ' · ' + e.where : ''), flag: e => isPast(e) ? 'Past' : '', preview: calPreview,
@@ -2078,6 +2136,7 @@
     if (d.menu) { menuOpen = !menuOpen; navs(); return; }
     if (d.menux) { menuOpen = false; navs(); return; }
     if (d.go) return go(d.go);
+    if (d.rh) { if (d.rh === 'read') rhRun(); else if (d.rh === 'write') rhWrite(); else if (d.rh === 'clear') { RH.res = null; RH.err = ''; RH.msg = ''; RH.pages = null; RH.pdfName = ''; render(); } return; }
     if (d.lu) { if (d.lu === 'read') luRun(); else if (d.lu === 'write') luWrite(); else if (d.lu === 'clear') { LU.res = null; LU.err = ''; LU.msg = ''; LU.pages = null; LU.pdfName = ''; render(); } return; }
     if (d.perfagain) { measureAgain(); return; }
     if (d.who) { mailWho = d.who; const v = $('mailDraft') ? $('mailDraft').value : ''; render(); if ($('mailDraft')) $('mailDraft').value = v; return; }
