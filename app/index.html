@@ -10,57 +10,161 @@
 html{background:#E9E9E9}
 body{margin:0;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#111;background:#fff;max-width:440px;margin:0 auto;min-height:100vh;position:relative}
 h1,h2,h3,p{margin:0}
-button{font-family:inherit;cursor:pointer}
+button,input{font-family:inherit}
+button{cursor:pointer}
 em.g{font-family:Georgia,serif;font-weight:400;font-style:italic}
 .preview{background:#FFF6D6;color:#5A4A00;font-size:12px;text-align:center;padding:6px 10px}
 .top{background:#111;color:#fff;padding:18px 20px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .top .k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#00ADB5;margin-bottom:8px}
 .top h1{font-size:34px;letter-spacing:-.05em;line-height:.95;font-weight:700}
 .top h1 em{color:#00ADB5}
-.top img{width:46px;height:46px;flex:none}
 .back{background:none;border:0;color:#00ADB5;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:0 0 10px;display:block}
+.hero-photo{position:relative;height:330px;background:#111;overflow:hidden;color:#fff}
+.hero-photo>img:first-child{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
+.hero-photo .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 38%,rgba(0,0,0,0) 70%),linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 28%)}
+.hp-top{position:absolute;top:16px;left:18px;right:18px;display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.hp-top .logo{width:40px;height:40px}
+.hp-bot{position:absolute;left:20px;right:20px;bottom:20px}
+.hp-bot h1{font-size:40px;letter-spacing:-.05em;line-height:.95;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.hp-bot h1 em{color:#00ADB5}
+.hp-bot p{font-size:15px;color:#E4E9E6;margin-top:10px}
 main{padding:18px 18px 110px}
 section[hidden]{display:none}
-.alert{background:#00ADB5;color:#000;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:22px}
+.alert{background:#00ADB5;color:#000;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
 .alert svg{flex:none;margin-top:2px}
 .alert b{display:block;font-size:15px;margin-bottom:2px}
 .alert span{font-size:14px;line-height:1.4}
+.due{border:2px solid #111;padding:13px 14px;display:flex;gap:12px;align-items:center;margin-bottom:14px;background:#fff}
+.due .ic{flex:none;width:38px;height:38px;border-radius:50%;background:#E0F6F7;color:#007A80;display:flex;align-items:center;justify-content:center}
+.due div.tx{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.due b{display:block;font-size:15px}
+.mini{background:#111;color:#fff;border:0;padding:10px 14px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;flex:none}
+.who{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#F2F2F2;padding:11px 14px;margin-bottom:14px;font-size:14px}
+.who b{font-weight:700}
+.who button{background:none;border:0;color:#007A80;font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;flex:none;padding:6px 0}
 .lbl{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#555;margin:0 0 10px;font-weight:700}
 .card{border:1px solid #DDD;padding:14px 16px;margin-bottom:10px;background:#fff}
 .card h3{font-size:17px;letter-spacing:-.02em;margin-bottom:6px}
 .meta{font-size:14px;color:#444;display:flex;align-items:center;gap:8px;margin-top:3px;line-height:1.35}
 .meta svg{flex:none}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}
-.tile{background:#F2F2F2;border:0;padding:18px 14px;text-align:left;color:#111;font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;flex-direction:column;gap:10px;min-height:92px;justify-content:space-between}
+.count{background:#111;color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+.count .cn{font-size:26px;font-weight:700;letter-spacing:-.04em;margin-bottom:4px}
+.days{text-align:center;background:#00ADB5;color:#000;padding:10px 14px;flex:none;min-width:84px}
+.days b{display:block;font-size:34px;line-height:1;letter-spacing:-.04em}
+.days span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 22px}
+.tile{background:#F2F2F2;border:0;padding:16px 14px;text-align:left;color:#111;font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;flex-direction:column;gap:10px;min-height:84px;justify-content:space-between}
 .tile svg{color:#00ADB5}
 .btn{display:block;width:100%;background:#111;color:#fff;border:0;padding:16px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;text-align:center}
 .btn.teal{background:#00ADB5;color:#000}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid #111;margin-bottom:14px}
+.seg button{border:0;background:#fff;color:#111;padding:12px 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.seg button.on{background:#111;color:#fff}
 .day{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#007A80;font-weight:700;margin:22px 0 10px}
 .day:first-child{margin-top:0}
 .row{display:grid;grid-template-columns:86px 1fr;gap:12px;padding:13px 0;border-bottom:1px solid #E5E5E5;font-size:15px}
 .row b{font-size:14px;line-height:1.3}
 .row small{display:block;color:#555;font-size:13px;margin-top:2px}
-details.comp{border:1px solid #DDD;margin-bottom:10px;background:#fff}
-details.comp summary{list-style:none;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center}
-details.comp summary::-webkit-details-marker{display:none}
-details.comp[open]{border:2px solid #00ADB5}
-details.comp[open] summary{padding:13px 15px}
+.tg1{display:inline-block;background:#E0F6F7;color:#04585C;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:2px 6px;margin-left:6px;vertical-align:1px}
+.empty{background:#F2F2F2;padding:24px 18px;text-align:center}
+.empty p{font-size:15px;line-height:1.45;color:#333;margin-bottom:14px}
+.comp{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid #DDD;background:#fff;padding:14px 16px;margin-bottom:10px;color:#111}
 .comp .d{font-size:13px;color:#555;margin-bottom:2px}
 .comp h3{font-size:19px;letter-spacing:-.03em}
-.chev{transition:transform .2s;color:#111;flex:none}
-details[open] .chev{transform:rotate(180deg)}
-.more{padding:0 16px 14px;border-top:1px solid #E5E5E5;margin:0}
-.more .meta{margin-top:8px}
-.check{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #E5E5E5;font-size:15px}
-.box{width:22px;height:22px;border:2px solid #111;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;padding:0}
-.box.on{background:#00ADB5;border-color:#00ADB5;color:#fff}
+.comp small{font-size:12px;color:#007A80;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.sum{background:#E0F6F7;padding:12px 14px;margin-bottom:14px;font-size:14px;line-height:1.5;color:#04585C}
+.sum b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:4px}
+.search{width:100%;border:1px solid #CCC;padding:13px 14px;font-size:16px;margin-bottom:14px;background:#fff;border-radius:0}
+.dayh{position:sticky;top:0;background:#fff;z-index:2;padding:10px 0 8px;margin:0;border-bottom:2px solid #111;font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;display:flex;justify-content:space-between}
+.dayh span{color:#555;font-weight:400;letter-spacing:.04em;text-transform:none}
+details.dn{border-bottom:1px solid #E5E5E5}
+details.dn summary{list-style:none;display:grid;grid-template-columns:80px 1fr auto;gap:10px;align-items:center;padding:11px 4px;cursor:pointer}
+details.dn summary::-webkit-details-marker{display:none}
+details.dn.mine{background:#E0F6F7}
+.tm{font-size:13px;font-weight:700;line-height:1.2}
+.nm .t{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.nm .s{font-size:12px;color:#555;margin-top:2px}
+.yt{background:#00ADB5;color:#000;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 7px}
+.dn .nn{padding:0 4px 12px 94px;font-size:13px;color:#444;line-height:1.5}
+.chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{border:1px solid #111;background:#fff;color:#111;padding:9px 14px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
+.chip.on{background:#111;color:#fff}
+.dcards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.dcard{background:#00ADB5;color:#000;padding:10px 8px;text-align:center}
+.dcard small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.dcard b{display:block;font-size:20px;letter-spacing:-.03em;line-height:1.1;margin:4px 0 2px}
+.dcard span{font-size:12px}
+.arr{background:#111;color:#fff;padding:10px 14px;margin:10px 0 4px;display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:13px}
+.arr b{font-size:17px;letter-spacing:-.02em;color:#00ADB5;white-space:nowrap}.arr span:last-child{text-align:right;white-space:nowrap}
+.live{border:2px solid #111;padding:14px;margin-bottom:14px}
+.live .lh{font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.live .lh i{width:9px;height:9px;border-radius:50%;background:#E5483A;display:inline-block}
+.live .lh small{margin-left:auto;font-weight:400;letter-spacing:.04em;color:#777;text-transform:none}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #E5E5E5;font-size:14px}
+.lrow:first-of-type{border-top:0}
+.nextd{background:#E0F6F7;padding:11px 12px;margin-top:10px;font-size:14px;line-height:1.45;color:#04585C}
+.nextd b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:3px}
+.demo{margin-top:10px;padding-top:10px;border-top:1px dashed #BBB;font-size:12px;color:#666;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.demo input{border:1px solid #CCC;padding:6px;font-size:14px}
+.demo button{background:none;border:0;color:#007A80;font-size:12px;text-decoration:underline;padding:6px 0}
+.stg{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:3px 7px;border:1px solid #111;white-space:nowrap}
+.stg.s2{background:#111;color:#fff}
+.rt{display:flex;flex-direction:column;gap:5px;align-items:flex-end}
+.was{display:block;font-size:11px;color:#777;font-weight:400;text-decoration:line-through;margin-top:2px}
+details.dn.done summary{opacity:.55}
+.awd{display:grid;grid-template-columns:80px 1fr auto;gap:10px;align-items:center;padding:10px 4px;background:#F2F2F2;border-bottom:1px solid #E5E5E5;font-size:13px}
+.awd .t{font-weight:700}
+.nn .mini{margin-top:8px}
+.stat{padding:11px 14px;margin-bottom:12px;font-size:13px;line-height:1.45}
+.stat b{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:2px}
+.stat.pre{background:#FFF1C9;color:#5A4200}
+.stat.fin{background:#D8F1DF;color:#14532D}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.act{display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid #111;background:#fff;color:#111;padding:12px 8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;text-decoration:none;min-height:44px;text-align:center}
+.act svg{flex:none}
+.cw{margin-bottom:10px}
+.cw .comp{margin-bottom:0}
+.dir{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#007A80;text-decoration:none;padding:11px 16px;border:1px solid #DDD;border-top:0;background:#fff}
+.cstat{display:inline-block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;padding:3px 7px;margin-top:8px}
+.cstat.pre{background:#FFF1C9;color:#5A4200}
+.cstat.fin{background:#D8F1DF;color:#14532D}
+.cstat.no{background:#EEE;color:#555}
+.upd{font-size:12px;color:#666;margin:-2px 0 8px}
+.mrow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #E5E5E5;padding:15px 2px;color:#111}
+.mrow .ic{flex:none;width:40px;height:40px;background:#111;color:#00ADB5;display:flex;align-items:center;justify-content:center}
+.mrow .tx{flex:1;min-width:0}
+.mrow b{display:block;font-size:16px;letter-spacing:-.01em}
+.mrow small{display:block;font-size:13px;color:#666;margin-top:2px;line-height:1.35}
+.mrow>svg:last-child{flex:none;color:#999}
+.tsec h3{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#007A80;margin:22px 0 8px}
+.tsec li{font-size:15px;line-height:1.5;margin:0 0 8px;color:#222}
+.tsec ul{margin:0;padding-left:20px}
+.stg{border:0;background:#00ADB5;color:#000}
+.stg.s2{background:#7B4FCF;color:#fff}
+.tm b{display:block;font-size:14px;white-space:nowrap}
+.tm small{display:block;font-size:11px;color:#555;font-weight:400;margin-top:2px}
+details.dn.mine{background:#EAF7F7}
+.nm .w{font-size:14px;color:#111;margin-top:3px;line-height:1.3}
+.pill{display:inline-block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;padding:3px 8px;background:#FFE9B8;color:#6B4B00}
+.pill.ok{background:#D8F1DF;color:#14532D}
+.pill.soon{background:#FFD9D2;color:#7A1F10}
+.pay{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #E5E5E5}
+.pay b{font-size:16px;display:block}
+.pay small{font-size:13px;color:#555;display:block;margin-top:2px}
+.pay .am{font-size:18px;font-weight:700;letter-spacing:-.02em;text-align:right}
+.dg{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#007A80;font-weight:700;margin:20px 0 4px}
+.dr{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid #E5E5E5;font-size:16px;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;color:#111}
+.box{width:24px;height:24px;border:2px solid #111;flex:none;display:flex;align-items:center;justify-content:center;background:#fff;padding:0;color:#fff}
+.box.on{background:#00ADB5;border-color:#00ADB5}
 .prog{height:8px;background:#E5E5E5;margin:8px 0 18px}
 .prog i{display:block;height:8px;background:#00ADB5;width:60%}
+.check{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #E5E5E5;font-size:15px}
 .hero{text-align:center;padding:10px 6px 22px}
 .bell{width:72px;height:72px;border-radius:50%;background:#00ADB5;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
 .hero h2{font-size:24px;letter-spacing:-.04em;line-height:1.05;margin-bottom:8px}
 .hero p{font-size:15px;color:#444;line-height:1.5}
-.sw{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid #E5E5E5;font-size:16px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0;border-bottom:1px solid #E5E5E5;font-size:16px}
+.sw small{display:block;font-size:13px;color:#666;margin-top:2px}
 .tg{width:46px;height:26px;border-radius:13px;border:0;background:#CCC;position:relative;flex:none}
 .tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
 .tg.on{background:#00ADB5}.tg.on::after{left:23px}
@@ -68,7 +172,7 @@ details[open] .chev{transform:rotate(180deg)}
 .tip svg{flex:none;color:#00ADB5;margin-top:2px}
 .dash{border:1px dashed #BBB;color:#777;font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:14px 16px;margin-bottom:8px}
 a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;color:#111;text-decoration:none;font-size:13px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
-.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:#fff;border-top:1px solid #E0E0E0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:#fff;border-top:1px solid #E0E0E0;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
 .tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;letter-spacing:.02em;white-space:nowrap;color:#777;padding:6px 0;min-height:52px}
 .tabs button.on{color:#00ADB5;font-weight:700}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:11px 16px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:86%;text-align:center}
@@ -85,28 +189,49 @@ a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;co
   <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 6a2 2 0 1 0-2-2M12 6v3l8 6a1.5 1.5 0 0 1-1 2.7H5A1.5 1.5 0 0 1 4 15l8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2zM9 13h6M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6l6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M9 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.85" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path d="M3 8a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM3 10h18M7 15h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4l2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4l4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <div class="preview">Layout preview · sample content only</div>
 
 <section id="v-home">
-  <div class="top"><div><div class="k">Company families</div><h1>Company<br><em class="g">central.</em></h1></div><img src="../logos/circle_teal.svg" alt=""></div>
+  <div class="hero-photo">
+    <img src="../images/wix/e1b06b_2078982f73974a03a0fba424e847a957.jpg" alt="The Dance and All That Jazz Company team">
+    <div class="shade"></div>
+    <div class="hp-top"><img class="logo" src="../logos/circle_teal.svg" alt="Dance and All That Jazz"><span>Company families</span></div>
+    <div class="hp-bot">
+      <h1>Welcome back,<br><em class="g">Company.</em></h1>
+      <p>Everything for the season, in one place.</p>
+    </div>
+  </div>
   <main>
-    <div class="alert"><svg width="22" height="22"><use href="#i-bell"/></svg><div><b>Rehearsal moved</b><span>Saturday is now at 2:00 pm.</span></div></div>
+    <div class="alert" data-go="alerts" style="cursor:pointer"><svg width="22" height="22"><use href="#i-bell"/></svg><div><b>Rehearsal moved</b><span>Saturday is now at 2:00 pm.</span></div></div>
+    <div id="dueCard"></div>
+    <div id="who"></div>
+    <div class="count">
+      <div><div class="lbl" style="color:#9FE9ED;margin:0 0 6px">Next competition</div><div class="cn">Hall of Fame</div><div class="meta" style="color:#E4E9E6"><svg width="12" height="15"><use href="#i-pin"/></svg>Renaissance Schaumburg</div></div>
+      <div class="days"><b id="days">--</b><span>days to go</span></div>
+    </div>
     <div class="lbl">Next up</div>
     <div class="card">
       <h3>New member workshop</h3>
       <div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Sat, Jan 9 · 3:00–3:30 pm</div>
       <div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>At the studio</div>
     </div>
+    <div class="lbl" style="margin-top:22px">Jump to</div>
     <div class="tiles">
       <button class="tile" data-go="schedule"><svg width="26" height="26"><use href="#i-cal"/></svg>Schedule</button>
       <button class="tile" data-go="compete"><svg width="26" height="26"><use href="#i-trophy"/></svg>Competitions</button>
-      <button class="tile" data-go="compete" data-scroll="costumes"><svg width="26" height="26"><use href="#i-hanger"/></svg>Costumes</button>
+      <button class="tile" data-go="pay"><svg width="26" height="26"><use href="#i-card"/></svg>Payments</button>
+      <button class="tile" data-go="lineup" data-vc="costumes"><svg width="26" height="26"><use href="#i-hanger"/></svg>Costumes</button>
       <button class="tile" data-go="forms"><svg width="26" height="26"><use href="#i-file"/></svg>Forms</button>
+      <button class="tile" data-go="dancers"><svg width="26" height="26"><use href="#i-users"/></svg>My dancers</button>
     </div>
     <button class="btn" data-toast="Opens the Parent Portal in the real app">Report an absence</button>
   </main>
@@ -115,14 +240,8 @@ a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;co
 <section id="v-schedule" hidden>
   <div class="top"><div><div class="k">This week</div><h1>Weekly<br><em class="g">schedule.</em></h1></div></div>
   <main>
-    <div class="day">Wednesday</div>
-    <div class="row"><b>5:00–6:00 pm</b><div>Team rehearsal<small>Studio A</small></div></div>
-    <div class="row"><b>6:00–7:00 pm</b><div>Technique<small>Studio B</small></div></div>
-    <div class="day">Saturday</div>
-    <div class="row"><b>2:00–3:30 pm</b><div>Routine rehearsal<small>Studio A · time changed</small></div></div>
-    <div class="row"><b>3:30–4:30 pm</b><div>Routine rehearsal<small>Studio B</small></div></div>
-    <div class="day">Sunday</div>
-    <div class="row"><b>No rehearsal</b><div>Enjoy the day off</div></div>
+    <div class="segbox"></div>
+    <div id="schedList"></div>
     <p class="lbl" style="margin-top:28px">Allowed misses for the season</p>
     <div class="card"><div class="meta" style="margin:0">Weekly team rehearsals: up to 3</div><div class="meta">Saturday routine rehearsals, January–May: up to 3</div></div>
   </main>
@@ -131,39 +250,101 @@ a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;co
 <section id="v-compete" hidden>
   <div class="top"><div><div class="k">This season</div><h1>Competition<br><em class="g">weekends.</em></h1></div></div>
   <main>
-    <details class="comp"><summary><div><div class="d">Mar 12–14, 2027</div><h3>VIP</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Hemmens Cultural Center</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
-    <details class="comp" open><summary><div><div class="d">Apr 9–11, 2027</div><h3>Hall of Fame</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Renaissance Schaumburg</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Arrive 7:15 am</div><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>On stage about 9:40 am</div><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Awards about 4:30 pm</div></div></details>
-    <details class="comp"><summary><div><div class="d">Apr 16–18, 2027</div><h3>WCTE</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Chicago</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
-    <details class="comp"><summary><div><div class="d">Apr 23–25, 2027</div><h3>BTS</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Oak Creek Performing Arts and Education Center</div></div><svg class="chev" width="20" height="20"><use href="#i-chev"/></svg></summary><div class="more"><div class="meta"><svg width="15" height="15"><use href="#i-clock"/></svg>Times are posted a week before</div></div></details>
+    <div class="cw"><button class="comp" data-toast="The schedule isn't posted yet"><div><div class="d">Mar 12–14, 2027</div><h3>VIP</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Hemmens Cultural Center</div><span class="cstat no">Schedule not posted yet</span></div></button><a class="dir" data-maps="Hemmens Cultural Center, Elgin, IL" target="_blank" rel="noopener"><svg width="12" height="15"><use href="#i-pin"/></svg>Directions</a></div>
+    <div class="cw"><button class="comp" data-go="lineup"><div><div class="d">Apr 9–11, 2027</div><h3>Hall of Fame</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Renaissance Schaumburg</div><span class="cstat" id="hofStat">Preliminary</span></div><svg width="20" height="20"><use href="#i-chev"/></svg></button><a class="dir" data-maps="Renaissance Schaumburg Convention Center Hotel, Schaumburg, IL" target="_blank" rel="noopener"><svg width="12" height="15"><use href="#i-pin"/></svg>Directions</a></div>
+    <div class="cw"><button class="comp" data-toast="The schedule isn't posted yet"><div><div class="d">Apr 16–18, 2027</div><h3>WCTE</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Chicago</div><span class="cstat no">Schedule not posted yet</span></div></button><a class="dir" data-maps="Chicago, IL" target="_blank" rel="noopener"><svg width="12" height="15"><use href="#i-pin"/></svg>Directions</a></div>
+    <div class="cw"><button class="comp" data-toast="The schedule isn't posted yet"><div><div class="d">Apr 23–25, 2027</div><h3>BTS</h3><div class="meta"><svg width="12" height="15"><use href="#i-pin"/></svg>Oak Creek Performing Arts and Education Center</div><span class="cstat no">Schedule not posted yet</span></div></button><a class="dir" data-maps="Oak Creek Performing Arts and Education Center, Oak Creek, WI" target="_blank" rel="noopener"><svg width="12" height="15"><use href="#i-pin"/></svg>Directions</a></div>
+  </main>
+</section>
 
-    <p class="lbl" id="costumes" style="margin-top:28px">Costume checklist · <span id="cnt">3</span> of 5 packed</p>
-    <div class="prog"><i id="bar"></i></div>
-    <div id="checks">
-      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Costume</div>
-      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Tights</div>
-      <div class="check"><button class="box on" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Shoes</div>
-      <div class="check"><button class="box" aria-pressed="false" aria-label="Not packed"></button>Hair and makeup kit</div>
-      <div class="check"><button class="box" aria-pressed="false" aria-label="Not packed"></button>Water bottle</div>
+<section id="v-lineup" hidden>
+  <div class="top"><div><button class="back" data-go="compete">← Competitions</button><div class="k">Apr 9–11 · Renaissance Schaumburg</div><h1>Hall of<br><em class="g">Fame.</em></h1></div></div>
+  <main>
+    <div id="lnStatus"></div>
+    <div class="acts">
+      <a class="act" id="lnDir" target="_blank" rel="noopener"><svg width="12" height="15"><use href="#i-pin"/></svg>Directions</a>
+      <button class="act" data-toast="Downloads the PDF schedule in the real app"><svg width="16" height="16"><use href="#i-file"/></svg>Download PDF</button>
+    </div>
+    <div class="chips" id="viewChips"></div>
+    <div id="lnSched">
+      <div class="segbox"></div>
+      <div id="live"></div>
+      <div id="lineSum"></div>
+      <div class="chips" id="dayChips"></div>
+      <div class="chips" id="stageChips"></div>
+      <input class="search" id="q" type="search" placeholder="Search a dance, dancer, team or teacher" aria-label="Search the lineup">
+      <div id="lineList"></div>
+    </div>
+    <div id="lnCos" hidden>
+      <p class="lbl">Costume checklist · <span id="cnt">3</span> of 5 packed</p>
+      <div class="prog"><i id="bar"></i></div>
+      <div id="checks">
+        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Costume</div>
+        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Tights</div>
+        <div class="check"><button class="box on cb" aria-pressed="true" aria-label="Packed"><svg width="14" height="14"><use href="#i-check"/></svg></button>Shoes</div>
+        <div class="check"><button class="box cb" aria-pressed="false" aria-label="Not packed"></button>Hair and makeup kit</div>
+        <div class="check"><button class="box cb" aria-pressed="false" aria-label="Not packed"></button>Water bottle</div>
+      </div>
     </div>
   </main>
 </section>
 
-<section id="v-alerts" hidden>
-  <div class="top"><div><div class="k">Stay in the loop</div><h1>Alerts</h1></div></div>
+<section id="v-more" hidden>
+  <div class="top"><div><div class="k">Company families</div><h1>More</h1></div></div>
   <main>
-    <div class="hero"><div class="bell"><svg width="36" height="36"><use href="#i-bell"/></svg></div><h2>Rehearsal changes, <em class="g">right on your phone.</em></h2><p>Get a quick note when a rehearsal moves, a time is posted, or the studio closes.</p></div>
+    <div class="lbl">Your tools</div>
+    <button class="mrow" data-go="alerts"><span class="ic"><svg width="22" height="22"><use href="#i-bell"/></svg></span><span class="tx"><b>Alerts</b><small>Rehearsal changes, competition and payment reminders</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>
+    <button class="mrow" data-go="pay"><span class="ic"><svg width="22" height="22"><use href="#i-card"/></svg></span><span class="tx"><b>Payments</b><small>What's coming due and when</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>
+    <button class="mrow" data-go="forms"><span class="ic"><svg width="22" height="22"><use href="#i-file"/></svg></span><span class="tx"><b>Forms and links</b><small>Everything you'll be asked to fill in</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>
+    <button class="mrow" data-go="dancers"><span class="ic"><svg width="22" height="22"><use href="#i-users"/></svg></span><span class="tx"><b>My dancers</b><small>Choose whose schedule to show</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>
+    <div class="lbl" style="margin-top:26px">Company Central</div>
+    <div id="topics"></div>
+    <p style="font-size:12px;color:#777;margin-top:16px;line-height:1.4">Card names and text here are samples. The real cards come from Company Central.</p>
+  </main>
+</section>
+
+<section id="v-topic" hidden>
+  <div class="top"><div><button class="back" data-back="1">← More</button><div class="k">Company Central</div><h1 id="tpTitle"></h1></div></div>
+  <main id="tpBody"></main>
+</section>
+
+<section id="v-pay" hidden>
+  <div class="top"><div><button class="back" data-back="1">← Back</button><div class="k">Company families</div><h1>Payments<br><em class="g">and dates.</em></h1></div></div>
+  <main>
+    <p style="font-size:15px;color:#444;margin-bottom:6px">Reminders for what's coming due. You pay in the Parent Portal.</p>
+    <div id="payList"></div>
+    <button class="btn" style="margin-top:20px" data-toast="Opens the Parent Portal in the real app">Pay in the Parent Portal</button>
+    <div class="tip"><svg width="20" height="20"><use href="#i-bell"/></svg><div>Turn on Payment reminders in Alerts to get a note a few days before each due date.</div></div>
+  </main>
+</section>
+
+<section id="v-dancers" hidden>
+  <div class="top"><div><button class="back" id="dBack">← Back</button><div class="k"><span id="dCount">0</span> selected</div><h1>My<br><em class="g">dancers.</em></h1></div></div>
+  <main>
+    <p style="font-size:15px;color:#444;margin-bottom:14px">Check your dancers. The schedule and competition lineups can then show just them. This is saved on this phone only.</p>
+    <input class="search" id="dq" type="search" placeholder="Search a name" aria-label="Search dancers">
+    <div id="dList"></div>
+    <button class="btn teal" style="margin-top:22px" id="dDone">Done</button>
+  </main>
+</section>
+
+<section id="v-alerts" hidden>
+  <div class="top"><div><button class="back" data-back="1">← Back</button><div class="k">Stay in the loop</div><h1>Alerts</h1></div></div>
+  <main>
+    <div class="hero"><div class="bell"><svg width="36" height="36"><use href="#i-bell"/></svg></div><h2>Rehearsal changes, <em class="g">right on your phone.</em></h2><p>Get a quick note when a rehearsal moves, a time is posted, or a payment is coming due.</p></div>
     <button class="btn" data-toast="Preview only. Alerts aren't connected yet">Turn on alerts</button>
     <div style="margin-top:14px">
-      <div class="sw">Rehearsal changes<button class="tg on" aria-label="Rehearsal changes"></button></div>
-      <div class="sw">Competition reminders<button class="tg on" aria-label="Competition reminders"></button></div>
-      <div class="sw">Studio closings<button class="tg" aria-label="Studio closings"></button></div>
+      <div class="sw"><div>Rehearsal changes</div><button class="tg on" aria-label="Rehearsal changes"></button></div>
+      <div class="sw"><div>Competition reminders</div><button class="tg on" aria-label="Competition reminders"></button></div>
+      <div class="sw"><div>Payment reminders<small>3 days before, and on the due date</small></div><button class="tg on" aria-label="Payment reminders"></button></div>
+      <div class="sw"><div>Studio closings</div><button class="tg" aria-label="Studio closings"></button></div>
     </div>
     <div class="tip"><svg width="20" height="20"><use href="#i-share"/></svg><div>On iPhone, tap Share, then Add to Home Screen first. Open the app from its icon to turn alerts on.</div></div>
   </main>
 </section>
 
 <section id="v-forms" hidden>
-  <div class="top"><div><button class="back" data-go="home">← Back</button><div class="k">Company families</div><h1>Forms<br><em class="g">and links.</em></h1></div></div>
+  <div class="top"><div><button class="back" data-back="1">← Back</button><div class="k">Company families</div><h1>Forms<br><em class="g">and links.</em></h1></div></div>
   <main>
     <p style="font-size:15px;color:#444;margin-bottom:18px">Everything you'll be asked to fill in.</p>
     <div class="dash">26–27 info form · link coming</div>
@@ -177,27 +358,197 @@ a.lnk{display:block;border:1px solid #111;padding:15px 16px;margin-bottom:8px;co
   <button data-go="home" class="on"><svg width="24" height="24"><use href="#i-home"/></svg>Home</button>
   <button data-go="schedule"><svg width="24" height="24"><use href="#i-cal"/></svg>Schedule</button>
   <button data-go="compete"><svg width="24" height="24"><use href="#i-trophy"/></svg>Competitions</button>
-  <button data-go="alerts"><svg width="24" height="24"><use href="#i-bell"/></svg>Alerts</button>
+  <button data-go="more"><svg width="24" height="24"><use href="#i-menu"/></svg>More</button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
-const views = ['home', 'schedule', 'compete', 'alerts', 'forms'];
-function show(name, scrollId) {
-  views.forEach(v => { document.getElementById('v-' + v).hidden = v !== name; });
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === name));
-  window.scrollTo(0, 0);
-  if (scrollId) { const el = document.getElementById(scrollId); if (el) el.scrollIntoView(); }
+/* ---- sample data (the real app reads this from the locked Company source) ---- */
+const TEAMS = ['Mini', 'Junior', 'Intermediate', 'Teen', 'Senior', 'Elite'];
+const NAMES = ['Ava M.','Mia R.','Zoe K.','Lily T.','Noah B.','Emma S.','Ella P.','Grace W.','Chloe D.','Maya L.','Nora H.','Ruby C.','Ivy F.','Leah J.','Piper N.','Sadie V.','June A.','Tessa G.','Hazel O.','Quinn E.','Reese Y.','Stella B.','Willa M.','Cora Z.'];
+const DANCERS = NAMES.map((n, i) => ({ id: 'd' + i, name: n, team: TEAMS[Math.floor(i / 4)] }));
+const TITLES = ['Golden Hour','Rise','Wild Hearts','Paper Planes','Electric','Sunday Best','Wonderland','Echoes','Higher Ground','Firefly','Kaleidoscope','Moonlight','Brave','Runaway','Daydream','Sparkle','Stand Tall','Magnetic','Crescendo','Hush','Lightning','Carousel','Velvet','Ignite','Skyline','Mosaic','Whisper','Unstoppable','Reverie','Bloom','Gravity','Jubilee','Northern Lights','Swagger','Tidal','Lullaby','Metronome','Fireworks','Cartwheel','Stardust','Overture','Finale'];
+const STAGES = ['Stage 1', 'Stage 2'];
+const TEACH = ['Ms. Dana', 'Mr. Chris', 'Ms. Priya', 'Ms. Jo', 'Mr. Sam', 'Ms. Lena'];
+const STYLES = ['Jazz', 'Lyrical', 'Hip hop', 'Contemporary', 'Tap', 'Musical theater', 'Acro'];
+const DANCES = TITLES.map((t, i) => {
+  const ti = i % 6, team = TEAMS[ti], pool = DANCERS.filter(d => d.team === team), kind = i % 3 === 0 ? 'Group' : i % 3 === 1 ? 'Duet' : 'Solo';
+  const who = kind === 'Group' ? pool : kind === 'Duet' ? [pool[(i >> 1) % 4], pool[((i >> 1) + 1) % 4]] : [pool[(i >> 1) % 4]];
+  const day = Math.floor(i / 14), j = i % 14, slot = Math.floor(j / 2);
+  return { n: i + 1, title: t, team, kind, who, day, stage: STAGES[j % 2], teacher: TEACH[ti], style: STYLES[i % 7], mins: 480 + slot * 22 + day * 7 };
+});
+const AWARDS = []; [0, 1, 2].forEach(day => STAGES.forEach((stage, si) => AWARDS.push({ awards: true, n: 1000 + day * 2 + si, day, stage, mins: 480 + 7 * 22 + 5 + day * 7 })));
+const DAYS = ['Friday, Apr 9', 'Saturday, Apr 10', 'Sunday, Apr 11'];
+const REH = [
+  { d: 'Wednesday', t: '5:00–6:00 pm', team: 'Mini', what: 'Team rehearsal', room: 'Studio A' },
+  { d: 'Wednesday', t: '5:00–6:00 pm', team: 'Junior', what: 'Team rehearsal', room: 'Studio B' },
+  { d: 'Wednesday', t: '6:00–7:00 pm', team: 'Teen', what: 'Team rehearsal', room: 'Studio A' },
+  { d: 'Wednesday', t: '7:00–8:00 pm', team: 'Senior', what: 'Technique', room: 'Studio B' },
+  { d: 'Saturday', t: '2:00–3:30 pm', team: 'Intermediate', what: 'Routine rehearsal', room: 'Studio A · time changed' },
+  { d: 'Saturday', t: '2:00–3:30 pm', team: 'Elite', what: 'Routine rehearsal', room: 'Studio B' },
+  { d: 'Saturday', t: '3:30–4:30 pm', team: 'Mini', what: 'Routine rehearsal', room: 'Studio A' },
+  { d: 'Saturday', t: '3:30–4:30 pm', team: 'Teen', what: 'Routine rehearsal', room: 'Studio B' }
+];
+const DUES = [
+  { t: 'Costume fee', amt: '$85', due: [2027, 0, 15], note: 'Per routine' },
+  { t: 'Hall of Fame entry fees', amt: '$140', due: [2027, 1, 1], note: 'Per dancer' },
+  { t: 'Walk-A-Thon (or $50 opt-out)', amt: '$50', due: [2027, 2, 1], note: 'Opt-out arranged ahead of time' },
+  { t: 'December tuition', amt: '$190', due: [2026, 11, 1], note: 'Thank you', paid: true }
+];
+
+/* ---- saved on this phone ---- */
+const load = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+let MINE = load('datj-mine', ['d1', 'd9']);   // preview default: two sample dancers
+let MODE = load('datj-mode', 'mine');
+let PREV = 'home';
+let STAGE = 'All', DAYSEL = 'all', VIEW = 'schedule', FINAL = false, TOPIC = 'start';
+const COMP = { venueQ: 'Renaissance Schaumburg Convention Center Hotel, Schaumburg, IL', posted: '03/28 4:10 pm', finalAt: '03/30 2:05 pm' };
+const MAPS = q => (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent) ? 'https://maps.apple.com/?q=' : 'https://www.google.com/maps/search/?api=1&query=') + encodeURIComponent(q);
+const whoTxt = d => d.kind === 'Group' ? d.team + ' Company' : d.who.map(w => w.name).join(' & ');
+const TOPICS = [
+  { id: 'start', i: 'flag', t: 'Start Here', d: 'New to Company? Begin here.', s: [{ h: 'Welcome', x: ['Sample text. The real welcome and first steps come from Company Central.', 'Make sure you can log in to the Parent Portal.'] }, { h: 'First two weeks', x: ['Sign the contract and the season info form.', 'Order costumes and tights.', 'Add the rehearsal schedule to your calendar.'] }] },
+  { id: 'attend', i: 'cal', t: 'Attendance Rules', d: 'Allowed misses and how to report one.', s: [{ h: 'Allowed misses', x: ['Weekly team rehearsals: up to 3', 'Saturday routine rehearsals, January–May: up to 3'] }, { h: 'Reporting an absence', x: ['Report every absence in the Parent Portal before rehearsal.'] }] },
+  { id: 'dress', i: 'hanger', t: 'Costumes and Dress Code', d: 'What to wear and bring.', s: [{ h: 'Rehearsals', x: ['Sample text. Studio-approved attire for each class.'] }, { h: 'Competition weekends', x: ['Costumes, tights, shoes, hair and makeup per the costume checklist.'] }] },
+  { id: 'fund', i: 'card', t: 'Fundraising', d: 'Walk-A-Thon and other ways to help.', s: [{ h: 'Walk-A-Thon', x: ['Sample text. Dates, how to collect pledges, and the $50 opt-out.'] }] },
+  { id: 'who', i: 'users', t: 'Who to Contact', d: 'The right person for each question.', s: [{ h: 'Questions', x: ['Sample text. Names and contact info for the studio team.'] }] }
+];
+const byTime = (a, b) => a.mins - b.mins || (a.stage < b.stage ? -1 : 1);
+const ordered = (day, stage) => DANCES.filter(d => d.day === day && d.stage === stage).sort(byTime);
+let DONE = load('datj-done', null);
+if (!DONE) { DONE = {}; STAGES.forEach((st, si) => { const ds = ordered(0, st); for (let x = 0; x < 3; x++) DONE[ds[x].n] = ds[x + 1].mins + (si === 0 ? 14 : -3); }); }
+let NOW = Math.max.apply(null, Object.keys(DONE).map(k => DONE[k])) + 4;
+let UPD = load('datj-upd', null);
+if (!UPD) UPD = { d: '04/09', m: NOW };
+function liveInfo(day, stage) { const ds = ordered(day, stage); let li = -1; ds.forEach((d, i) => { if (DONE[d.n] != null) li = i; }); if (li < 0) return null; const nxt = ds[li + 1]; return { delay: nxt ? DONE[ds[li].n] - nxt.mins : 0, after: ds[li].mins, last: ds[li], at: DONE[ds[li].n] }; }
+function est(d) { const L = liveInfo(d.day, d.stage); return L && d.mins > L.after && DONE[d.n] == null ? d.mins + L.delay : d.mins; }
+const pillFor = m => m > 1 ? '<span class="pill soon">' + m + ' min behind</span>' : m < -1 ? '<span class="pill ok">' + (-m) + ' min ahead</span>' : '<span class="pill ok">On time</span>';
+const save = () => { try { localStorage.setItem('datj-upd', JSON.stringify(UPD)); localStorage.setItem('datj-done', JSON.stringify(DONE)); localStorage.setItem('datj-mine', JSON.stringify(MINE)); localStorage.setItem('datj-mode', JSON.stringify(MODE)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+const mineTeams = () => new Set(DANCERS.filter(d => MINE.includes(d.id)).map(d => d.team));
+const fmt = m => { const h = Math.floor(m / 60), mm = String(m % 60).padStart(2, '0'); return ((h + 11) % 12 + 1) + ':' + mm + (h < 12 ? ' am' : ' pm'); };
+const isMine = d => d.who.some(w => MINE.includes(w.id));
+const dayDiff = a => { const n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((new Date(a[0], a[1], a[2]) - n) / 86400000); };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---- views ---- */
+const views = ['home', 'schedule', 'compete', 'lineup', 'pay', 'dancers', 'alerts', 'forms', 'more', 'topic'];
+const tabOf = { lineup: 'compete', alerts: 'more', pay: 'more', forms: 'more', dancers: 'more', topic: 'more' };
+let CURV = 'home', PREV2 = 'more';
+function show(name, scrollId, back) {
+  if (!back && name !== CURV) PREV2 = CURV;
+  CURV = name;
+  if (name === 'dancers') PREV = views.find(v => !$('v-' + v).hidden) || 'home';
+  views.forEach(v => { $('v-' + v).hidden = v !== name; });
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.go === (tabOf[name] || name)));
+  render(); window.scrollTo(0, 0);
+  if (scrollId) { const el = $(scrollId); if (el) el.scrollIntoView(); }
+}
+function segHTML() {
+  return '<div class="seg" role="group" aria-label="Show"><button data-mode="mine" class="' + (MODE === 'mine' ? 'on' : '') + '">My dancers' + (MINE.length ? ' · ' + MINE.length : '') + '</button><button data-mode="all" class="' + (MODE === 'all' ? 'on' : '') + '">Whole studio</button></div>';
+}
+function emptyHTML(what) {
+  return '<div class="empty"><p>Choose your dancers to see just ' + what + '.</p><button class="btn teal" data-go="dancers">Choose your dancers</button></div>';
+}
+function render() {
+  document.querySelectorAll('.segbox').forEach(e => { e.innerHTML = segHTML(); });
+  // home: who + due
+  const names = DANCERS.filter(d => MINE.includes(d.id)).map(d => d.name);
+  $('who').innerHTML = names.length
+    ? '<div class="who"><span>Showing <b>' + names.join(' · ') + '</b></span><button data-go="dancers">Edit</button></div>'
+    : '<div class="who"><span>See just your dancer</span><button data-go="dancers">Choose</button></div>';
+  const next = DUES.filter(x => !x.paid).sort((a, b) => dayDiff(a.due) - dayDiff(b.due))[0];
+  $('dueCard').innerHTML = next ? '<div class="due"><span class="ic"><svg width="20" height="20"><use href="#i-card"/></svg></span><div class="tx"><b>' + next.t + ' · ' + next.amt + '</b>Due ' + MON[next.due[1]] + ' ' + next.due[2] + ' · in ' + dayDiff(next.due) + ' days</div><button class="mini" data-go="pay">View</button></div>' : '';
+  // schedule
+  const teams = mineTeams();
+  if (MODE === 'mine' && !MINE.length) $('schedList').innerHTML = emptyHTML('their rehearsals');
+  else {
+    const rows = REH.filter(r => MODE === 'all' || teams.has(r.team)); let last = '', h = '';
+    rows.forEach(r => { if (r.d !== last) { h += '<div class="day">' + r.d + '</div>'; last = r.d; } h += '<div class="row"><b>' + r.t + '</b><div>' + r.what + '<span class="tg1">' + r.team + '</span><small>' + r.room + '</small></div></div>'; });
+    $('schedList').innerHTML = h || '<div class="empty"><p>No rehearsals for your dancers this week.</p></div>';
+  }
+  // lineup
+  const q = ($('q').value || '').trim().toLowerCase();
+  const stageOK = d => STAGE === 'All' || d.stage === STAGE;
+  $('lnDir').href = MAPS(COMP.venueQ);
+  $('hofStat').className = 'cstat ' + (FINAL ? 'fin' : 'pre'); $('hofStat').textContent = FINAL ? 'Final schedule' : 'Preliminary';
+  $('lnStatus').innerHTML = FINAL
+    ? '<div class="stat fin"><b>Final schedule</b>Posted ' + COMP.finalAt + '. Times are set.</div>'
+    : '<div class="stat pre"><b>Preliminary schedule</b>Times can change. Posted ' + COMP.posted + '. The final schedule will replace this one.</div>';
+  $('viewChips').innerHTML = [['schedule', 'Schedule'], ['costumes', 'Costume checklist']].map(x => '<button class="chip' + (VIEW === x[0] ? ' on' : '') + '" data-vc="' + x[0] + '">' + x[1] + '</button>').join('');
+  $('lnSched').hidden = VIEW !== 'schedule'; $('lnCos').hidden = VIEW !== 'costumes';
+  $('dayChips').innerHTML = [['all', 'All days'], [0, 'Fri'], [1, 'Sat'], [2, 'Sun']].map(x => '<button class="chip' + (DAYSEL === x[0] ? ' on' : '') + '" data-day="' + x[0] + '">' + x[1] + '</button>').join('');
+  $('stageChips').innerHTML = ['All'].concat(STAGES).map(x => '<button class="chip' + (STAGE === x ? ' on' : '') + '" data-stage="' + x + '">' + (x === 'All' ? 'All stages' : x) + '</button>').join('');
+  // live status (demo: Friday is "today")
+  const liveRows = STAGES.map(st => { const L = liveInfo(0, st); return '<div class="lrow"><span><b>' + st + '</b>' + (L ? ' · last done #' + L.last.n + ' at ' + fmt(L.at) : ' · not started') + '</span>' + (L ? pillFor(L.delay) : '') + '</div>'; }).join('');
+  const nextMine = MINE.length ? DANCES.filter(d => d.day === 0 && isMine(d) && DONE[d.n] == null).sort(byTime)[0] : null;
+  const nextHTML = nextMine ? '<div class="nextd"><b>Next for your dancers</b>#' + nextMine.n + ' ' + nextMine.title + ' · ' + nextMine.stage + '<br>Expected ' + fmt(est(nextMine)) + (est(nextMine) !== nextMine.mins ? ' (scheduled ' + fmt(nextMine.mins) + ')' : ' (on schedule)') + '</div>' : '';
+  const hh = String(Math.floor(NOW / 60)).padStart(2, '0'), mm = String(NOW % 60).padStart(2, '0');
+  $('live').innerHTML = '<div class="live"><div class="lh"><i></i>Live · Friday, Apr 9<small>demo</small></div><div class="upd">Last updated ' + UPD.d + ' ' + fmt(UPD.m) + '</div>' + liveRows + nextHTML + '<div class="demo">Demo: pretend it is <input type="time" id="nowT" value="' + hh + ':' + mm + '"> <button data-reset="1">Reset demo</button> <button data-togfinal="1">Show as ' + (FINAL ? 'preliminary' : 'final') + '</button></div></div>';
+  const mineAll = DANCES.filter(isMine);
+  if (MINE.length) {
+    $('lineSum').innerHTML = '<div class="dcards">' + DAYS.map((dn, di) => { const ds = mineAll.filter(d => d.day === di).sort(byTime); return '<div class="dcard"><small>' + dn.split(',')[0].slice(0, 3) + '</small>' + (ds.length ? '<b>' + fmt(ds[0].mins - 45) + '</b><span>arrive by · ' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span>' : '<b>Off</b><span>no dances</span>') + '</div>'; }).join('') + '</div>';
+  } else $('lineSum').innerHTML = '';
+  if (MODE === 'mine' && !MINE.length) { $('lineList').innerHTML = emptyHTML('their dances'); }
+  else {
+    let h = '';
+    DAYS.forEach((dn, di) => {
+      if (DAYSEL !== 'all' && DAYSEL !== di) return;
+      let ds = DANCES.filter(d => d.day === di && stageOK(d) && (MODE === 'all' || isMine(d)));
+      if (q) ds = ds.filter(d => (d.title + ' ' + d.team + ' ' + d.kind + ' ' + d.teacher + ' ' + d.style + ' #' + d.n + ' ' + whoTxt(d) + ' ' + d.who.map(w => w.name).join(' ')).toLowerCase().includes(q));
+      const aw = q ? [] : AWARDS.filter(a => a.day === di && stageOK(a) && (MODE === 'all' || mineAll.some(d => d.day === di && d.stage === a.stage)));
+      if (!ds.length) return;
+      h += '<div class="dayh">' + dn + '<span>' + ds.length + (ds.length === 1 ? ' dance' : ' dances') + '</span></div>';
+      const firstMine = mineAll.filter(d => d.day === di).sort(byTime)[0];
+      if (MINE.length && firstMine) h += '<div class="arr"><span>Your dancers: arrive by <b>' + fmt(firstMine.mins - 45) + '</b></span><span>first dance ' + fmt(firstMine.mins) + '</span></div>';
+      const items = ds.map(d => ({ k: 'd', d, m: est(d) })).concat(aw.map(a => ({ k: 'a', d: a, m: est(a) }))).sort((x, y) => x.m - y.m || (x.k < y.k ? -1 : 1));
+      items.forEach(it => { const d = it.d;
+        if (it.k === 'a') { h += '<div class="awd"><span class="tm"><b>' + fmt(it.m) + '</b></span><span class="t">Awards</span><span class="stg' + (d.stage === 'Stage 2' ? ' s2' : '') + '">' + d.stage + '</span></div>'; return; }
+        const m = isMine(d), done = DONE[d.n] != null, shifted = it.m !== d.mins && !done;
+        h += '<details class="dn' + (m ? ' mine' : '') + (done ? ' done' : '') + '"><summary><span class="tm">' + (done ? '<b>Done</b><small>' + fmt(DONE[d.n]) + '</small>' : '<b>' + fmt(it.m) + '</b>' + (shifted ? '<span class="was">' + fmt(d.mins) + '</span>' : '') + '<small>Arrive ' + fmt(d.mins - 45) + '</small>') + '</span><span class="nm"><div class="t">#' + d.n + ' ' + d.title + '</div><div class="w">' + whoTxt(d) + '</div><div class="s">' + d.teacher + ' · ' + d.style + ' · ' + d.kind + '</div></span><span class="rt"><span class="stg' + (d.stage === 'Stage 2' ? ' s2' : '') + '">' + d.stage + '</span>' + (m && MODE === 'all' ? '<span class="yt">Yours</span>' : '') + '</span></summary><div class="nn">' + d.who.map(w => w.name).join(', ') + '<br>' + d.team + ' · Arrive by ' + fmt(d.mins - 45) + (shifted && it.m < d.mins ? ' (running ahead: don\'t cut it close)' : '') + (done ? '<br><button class="mini" data-undo="' + d.n + '" style="background:#fff;color:#111;border:1px solid #111">Undo</button>' : '<br><button class="mini" data-done="' + d.n + '">Mark done at ' + fmt(NOW) + '</button>') + '</div></details>'; });
+    });
+    $('lineList').innerHTML = h || '<div class="empty"><p>Nothing matches that.</p></div>';
+  }
+  // company central cards
+  $('topics').innerHTML = TOPICS.map(t => '<button class="mrow" data-topic="' + t.id + '"><span class="ic"><svg width="22" height="22"><use href="#i-' + t.i + '"/></svg></span><span class="tx"><b>' + t.t + '</b><small>' + t.d + '</small></span><svg width="18" height="18"><use href="#i-chev"/></svg></button>').join('');
+  const tp = TOPICS.find(t => t.id === TOPIC) || TOPICS[0];
+  $('tpTitle').textContent = tp.t;
+  $('tpBody').innerHTML = '<p style="font-size:15px;color:#444">' + tp.d + '</p>' + tp.s.map(x => '<div class="tsec"><h3>' + x.h + '</h3><ul>' + x.x.map(i => '<li>' + i + '</li>').join('') + '</ul></div>').join('');
+  document.querySelectorAll('[data-maps]').forEach(a => { a.href = MAPS(a.dataset.maps); });
+  // payments
+  $('payList').innerHTML = DUES.slice().sort((a, b) => (a.paid ? 1 : 0) - (b.paid ? 1 : 0) || dayDiff(a.due) - dayDiff(b.due)).map(x => { const dd = dayDiff(x.due);
+    const pill = x.paid ? '<span class="pill ok">Paid</span>' : dd <= 7 ? '<span class="pill soon">Due in ' + dd + ' days</span>' : '<span class="pill">In ' + dd + ' days</span>';
+    return '<div class="pay"><div><b>' + x.t + '</b><small>' + (x.paid ? 'Paid' : 'Due ' + MON[x.due[1]] + ' ' + x.due[2]) + ' · ' + x.note + '</small><div style="margin-top:6px">' + pill + '</div></div><div class="am">' + x.amt + '</div></div>'; }).join('');
+  // dancers picker
+  const dq = ($('dq').value || '').trim().toLowerCase(); let dh = '';
+  TEAMS.forEach(t => { const ds = DANCERS.filter(d => d.team === t && (!dq || d.name.toLowerCase().includes(dq) || t.toLowerCase().includes(dq))); if (!ds.length) return;
+    dh += '<div class="dg">' + t + '</div>' + ds.map(d => { const on = MINE.includes(d.id); return '<button class="dr" data-dancer="' + d.id + '" aria-pressed="' + on + '"><span class="box' + (on ? ' on' : '') + '">' + (on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : '') + '</span>' + d.name + '</button>'; }).join(''); });
+  $('dList').innerHTML = dh || '<div class="empty"><p>No dancers match that search.</p></div>';
+  $('dCount').textContent = MINE.length;
 }
 document.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); show(g.dataset.go, g.dataset.scroll); return; }
+  const dy = e.target.closest('[data-day]'); if (dy) { DAYSEL = dy.dataset.day === 'all' ? 'all' : +dy.dataset.day; render(); return; }
+  const vc = e.target.closest('.chip[data-vc]'); if (vc) { VIEW = vc.dataset.vc; render(); return; }
+  const tpc = e.target.closest('[data-topic]'); if (tpc) { TOPIC = tpc.dataset.topic; show('topic'); return; }
+  if (e.target.closest('[data-back]')) { show(PREV2 || 'more', null, true); return; }
+  if (e.target.closest('[data-togfinal]')) { FINAL = !FINAL; render(); return; }
+  const sg = e.target.closest('[data-stage]'); if (sg) { STAGE = sg.dataset.stage; render(); return; }
+  const dn1 = e.target.closest('[data-done]'); if (dn1) { DONE[dn1.dataset.done] = NOW; UPD = { d: '04/09', m: NOW }; save(); render(); toast('Marked done. Everyone in the app sees the update'); return; }
+  const un = e.target.closest('[data-undo]'); if (un) { delete DONE[un.dataset.undo]; UPD = { d: '04/09', m: NOW }; save(); render(); return; }
+  if (e.target.closest('[data-reset]')) { try { localStorage.removeItem('datj-done'); localStorage.removeItem('datj-upd'); } catch (x) {} location.reload(); return; }
+  const m = e.target.closest('[data-mode]'); if (m) { MODE = m.dataset.mode; save(); render(); return; }
+  const dn = e.target.closest('[data-dancer]'); if (dn) { const id = dn.dataset.dancer; MINE = MINE.includes(id) ? MINE.filter(x => x !== id) : MINE.concat(id); if (MINE.length && MODE !== 'mine') MODE = 'mine'; save(); render(); return; }
+  if (e.target.closest('#dBack') || e.target.closest('#dDone')) { show(PREV); return; }
+  const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); if (g.dataset.vc) VIEW = g.dataset.vc; show(g.dataset.go, g.dataset.scroll); return; }
   const t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); toast(t.dataset.toast); return; }
   const tg = e.target.closest('.tg'); if (tg) { tg.classList.toggle('on'); return; }
-  const bx = e.target.closest('.box'); if (bx) { const on = bx.classList.toggle('on'); bx.setAttribute('aria-pressed', on); bx.innerHTML = on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : ''; count(); }
+  const bx = e.target.closest('.cb'); if (bx) { const on = bx.classList.toggle('on'); bx.setAttribute('aria-pressed', on); bx.innerHTML = on ? '<svg width="14" height="14"><use href="#i-check"/></svg>' : ''; count(); }
 });
-function count() { const n = document.querySelectorAll('#checks .box.on').length; document.getElementById('cnt').textContent = n; document.getElementById('bar').style.width = (n / 5 * 100) + '%'; }
-let tt; function toast(m) { const el = document.getElementById('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
-count();
+document.addEventListener('change', e => { if (e.target.id === 'nowT') { const v = e.target.value.split(':'); NOW = +v[0] * 60 + +v[1]; render(); } });
+$('q').addEventListener('input', render); $('dq').addEventListener('input', render);
+function count() { const n = document.querySelectorAll('#checks .cb.on').length; $('cnt').textContent = n; $('bar').style.width = (n / 5 * 100) + '%'; }
+let tt; function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 2200); }
+$('days').textContent = Math.max(0, dayDiff([2027, 3, 9]));
+count(); render();
 </script>
 </body>
 </html>
