@@ -28,7 +28,11 @@ def ages(c):
 def clean(n): return re.sub(r'\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$', '', n)
 
 classes = [c for c in data['classes'] if not c.get('season') or re.search(r'session|summer|intensive|camp', c['season'], re.I)]
-# A class in two overlapping sessions (e.g. Session 2 and Sessions 3&4 while registration is open early) is listed once: the later session's copy wins
+# While two regular sessions overlap (e.g. Session 2 and Sessions 3&4 once registration opens early) only the latest session is listed, so a class that changed time or name never shows twice.
+# Summer, intensive and camp seasons run alongside a regular session, so they are left alone.
+_reg = lambda s: bool(re.search(r'session', s or '', re.I)) and not re.search(r'summer|intensive|camp', s or '', re.I)
+_regs = [c['season'] for c in classes if _reg(c.get('season'))]
+classes = [c for c in classes if not _reg(c.get('season')) or c['season'] == _regs[-1]]
 _last = {c['key']: i for i, c in enumerate(classes)}
 classes = [c for i, c in enumerate(classes) if _last[c['key']] == i]
 season = next((c['season'] for c in reversed(classes) if c.get('season')), '')
