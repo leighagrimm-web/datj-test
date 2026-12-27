@@ -294,6 +294,9 @@ function doPost(e) {
     // The Company sheet's rehearsals, days off and groups, for Publish to put in the locked Company file (Feed.gs)
     if (req.action === 'sheettabs') return json_(sheetTabs_(req));
     if (req.action === 'saveclasses') return json_(saveClasses_(req));
+    // A venue's schedule page, and writing a lineup into a competition's tab (Lineup.gs)
+    if (req.action === 'lineupfetch') return json_(lineupFetch_(req));
+    if (req.action === 'lineupwrite') return json_(lineupWrite_(req));
     if (req.action === 'companysheet') { var cs = readCompanySheet_({ sheet: String(req.sheet || ''), compSheet: String(req.compSheet || '') });
       return json_({ ok: cs.ok, rehearsals: cs.rehearsals, off: cs.off, groups: cs.groups, nicks: cs.nicks || [], error: cs.error }); }
     return json_({ ok: false, error: 'Unknown action.' });

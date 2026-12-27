@@ -260,6 +260,7 @@
   @media (min-width: 861px) { .pubbar.show { display: none; } }
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script src="scripts/lineup.js" defer></script>
 </head>
 <body>
 <div id="loadbar" aria-hidden="true"></div>
@@ -1559,6 +1560,115 @@
             + t(r.dancers ? esc(r.dancers) + '<br><span style="color: var(--mut);">' + esc(r.choreo) + '</span>' : '<span style="color: #B00020;">missing</span>') + t('<span style="background: #FFE08A; padding: 1px 4px;">' + esc(r.arrive || '—') + '</span>') + t(esc(r.perf || '—'))
             + '</tr><tr><td></td><td colspan="4" style="padding: 0 6px 6px; color: var(--mut); font-size: 11px; border-bottom: 1px solid #E5E5E5;">' + [['Tights', r.tights], ['Hair', r.hair], ['Hairpiece', r.hairpiece], ['Shoes', r.shoes], ['Accessories', r.acc], ['Props', r.props]].filter(x => x[1]).map(x => '<b>' + x[0] + ':</b> ' + esc(x[1])).join(' · ') + '</td></tr>').join('') + '</table>').join('')
       + '</div></details>'; }
+  // ---------- Bring in the lineup: a venue's schedule (PDF or web page) → this studio's dances, as rows for the competition's tab ----------
+  // The sheet stays the source of truth: this only drafts the rows (so nobody types every entry), shows what it found next to the
+  // Routines, Groups and Nicknames tabs, and writes the ones that are ticked. Nothing is removed from the tab.
+  let LU = { forId: '', url: '', studio: (function () { try { return localStorage.getItem('datj-lu-studio') || ''; } catch (e) { return ''; } })() || 'Dance & All That Jazz', pdfName: '', pages: null, busy: '', err: '', msg: '', res: null, sel: {} };
+  const luTable = (rows, key) => { const hi = (rows || []).findIndex(r => r.some(x => String(x).trim().toLowerCase().startsWith(key))); if (hi < 0) return [];
+    const H = rows[hi].map(x => String(x).trim().toLowerCase()); return rows.slice(hi + 1).map((r, i) => { const o = { __row: hi + 2 + i }; H.forEach((h, k) => { if (h) o[h] = String(r[k] == null ? '' : r[k]).trim(); }); return o; }).filter(o => Object.keys(o).some(k => k !== '__row' && o[k])); };
+  function luTabs(url, names) {
+    if (ENV) return api('sheettabs', { sheet: url, tabs: names }).then(res => { if (!res.ok) throw new Error(res.error || 'Couldn’t read the sheet.'); return res.tabs || {}; });
+    const id = sheetId(url); if (!id) return Promise.reject(new Error('That doesn’t look like a Google Sheet link.'));
+    return Promise.all(names.map(n => fetch('https://docs.google.com/spreadsheets/d/' + id + '/gviz/tq?tqx=out:csv&headers=0&sheet=' + encodeURIComponent(n), { credentials: 'omit' }).then(r => r.ok ? r.text() : '').catch(() => '')))
+      .then(txts => { const out = {}; txts.forEach((t, i) => { if (!t || /^\s*</.test(t)) { out[names[i]] = null; return; } const w = XLSX.read(t, { type: 'string', raw: true }); out[names[i]] = XLSX.utils.sheet_to_json(w.Sheets[w.SheetNames[0]], { header: 1, defval: '' }); }); return out; });
+  }
+  function luLoadPdfjs() {
+    if (window.pdfjsLib) return Promise.resolve();
+    return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'scripts/vendor/pdf.min.js'; sc.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'scripts/vendor/pdf.worker.min.js'; ok(); }; sc.onerror = () => no(new Error('The PDF reader didn’t load. Check the connection and try again.')); document.head.appendChild(sc); });
+  }
+  async function luReadPdf(file) {
+    await luLoadPdfjs(); const doc = await window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, pages = [];
+    for (let i = 1; i <= doc.numPages; i++) pages.push(window.DATJ_LINEUP.pageText((await (await doc.getPage(i)).getTextContent()).items));
+    return pages;
+  }
+  async function luRun() {
+    const c = compsList().find(x => x.id === compSel) || compsList()[0]; if (!c) return;
+    const url = draft.coEdit.sheet || draft.coEdit.compSheet; const Lx = window.DATJ_LINEUP;
+    const fail = (m) => { LU.busy = ''; LU.err = m; render(); };
+    LU.forId = c.id; LU.err = ''; LU.msg = ''; LU.res = null;
+    if (!url) return fail('Add the Company sheet link first (Open the sheet, under Company Routines and Rehearsals, at the top).');
+    if (!Lx) return fail('The lineup reader is still loading. Try again in a second.');
+    const link = LU.url.trim(), names = LU.studio.split(/\s*[;|]\s*/).map(x => x.trim()).filter(Boolean);
+    if (!names.length) return fail('Type the studio’s name the way the venue spells it.');
+    if (!link && !LU.pages) return fail('Choose the venue’s PDF, or paste the link to its schedule page.');
+    try { localStorage.setItem('datj-lu-studio', LU.studio); } catch (e) {}
+    LU.busy = 'Reading the lineup…'; render();
+    try {
+      const parts = [];
+      if (link) {
+        if (!ENV) return fail('Reading a web page goes through the studio’s Google account, so it works in the live admin, not this prototype. Upload the venue’s PDF here instead.');
+        const r = await api('lineupfetch', { url: link }); if (!r.ok) return fail(r.error || 'Couldn’t read that page.');
+        r.pages.forEach(pg => parts.push(Lx.parseWebPage(pg.html, {})));
+      }
+      if (LU.pages) parts.push(Lx.parsePdfText(LU.pages));
+      const lineup = Lx.combine(parts);
+      if (!lineup.entries.length) return fail('Couldn’t find any dances in that. This reader is built for venues that list each dance with its number, studio and dancers (like Hall of Fame’s page and program). If it’s a different layout, send a sample page and it can be taught.');
+      const mine = Lx.studioEntries(lineup.entries, names);
+      if (!mine.length) { const seen = {}; lineup.entries.forEach(e => { seen[e.studio] = (seen[e.studio] || 0) + 1; });
+        const close = Object.keys(seen).filter(n => /jazz|dance &|dance and/i.test(n)).slice(0, 6);
+        return fail('Read ' + lineup.entries.length + ' dances but none are from “' + LU.studio + '”.' + (close.length ? ' Studios with a similar name in it: ' + close.join('; ') + '.' : ' Check how the venue spells the studio’s name.')); }
+      LU.busy = 'Checking it against the sheet…'; render();
+      const t1 = await luTabs(url, ['Competitions', 'Routines', 'Groups', 'Nicknames']);
+      const crow = findCompRow(luTable(t1['Competitions'], 'tab').filter(r => col(r, 'tab') || col(r, 'competition')), c);
+      if (!crow) return fail('Couldn’t match ' + c.name + ' to a row on the Competitions tab of the sheet.');
+      const tab = col(crow, 'tab') || col(crow, 'competition'), t2 = await luTabs(url, [tab]);
+      if (!t2[tab]) return fail('The sheet has no tab called “' + tab + '”.');
+      const groups = {}; luTable(t1['Groups'], 'group').forEach(r => { if (r['group'] && r['dancers']) groups[r['group']] = Lx.util.splitNames(r['dancers']); });
+      const sheet = { routines: luTable(t1['Routines'], 'song').map(r => ({ song: r['song'], dancers: r['dancers'] })), groups: groups, nicks: luTable(t1['Nicknames'], 'name').map(r => ({ name: r['name'], also: r['also goes by'] || r['also'] })) };
+      const checked = Lx.crossCheck(mine, sheet), made = Lx.makeRows(checked, lineup);
+      const existing = luTable(t2[tab], 'day').map(r => ({ row: r.__row, day: r['day'], num: r['entry #'], song: r['song'], est: r['est. performance'], stage: r['stage'] })).filter(x => x.num);
+      const plan = Lx.plan(made, existing); LU.sel = {};
+      LU.res = { c: c.id, tab: tab, sheetUrl: url, total: lineup.entries.length, mineN: mine.length, year: lineup.year, plan: plan, checked: checked, notIn: Lx.routinesNotInLineup(checked, sheet), sources: [].concat(lineup.source).map(x => x === 'pdf' ? 'the PDF' : 'the schedule page').join(' and '), noTimes: made.some(m => !m.awards && !m.row[4]) };
+      LU.busy = ''; render();
+    } catch (e) { fail((e && e.message) || 'Something went wrong reading that.'); }
+  }
+  async function luWrite() {
+    const R = LU.res; if (!R) return; const on = (k) => LU.sel[k] !== false;
+    const add = R.plan.add.filter(m => on(m.key)).map(m => m.row), change = R.plan.change.filter(x => on(x.made.key)).map(x => ({ row: x.sheetRow, num: x.made.row[1], cols: Object.fromEntries(x.diffs.map(d => [String(d.c), x.made.row[d.c]])) }));
+    if (!add.length && !change.length) return toast('Nothing is ticked.');
+    if (!ENV) return toast('Prototype: nothing was written. In the live admin this adds the ticked rows to the “' + R.tab + '” tab.');
+    LU.busy = 'Writing to the sheet…'; render();
+    const res = await api('lineupwrite', { sheet: R.sheetUrl, tab: R.tab, add: add, change: change });
+    LU.busy = ''; if (!res.ok) { LU.err = res.error || 'Couldn’t write to the sheet.'; return render(); }
+    LU.res = null; LU.err = ''; LU.msg = '✓ ' + res.added + ' added and ' + res.updated + ' updated on the “' + R.tab + '” tab.' + (res.skipped && res.skipped.length ? ' Left alone: ' + res.skipped.join(', ') + '.' : '') + ' Now check the arrival times and the dancers in the sheet, then use “Check the sheet for updates” to bring it in.';
+    render();
+  }
+  function luPanel(c) {
+    const R = LU.res && LU.res.c === c.id ? LU.res : null, mine = LU.forId === c.id;
+    let h = '<details style="margin: 4px 0 14px;"' + (R || (mine && (LU.busy || LU.err || LU.msg)) ? ' open' : '') + '><summary style="cursor: pointer; font-weight: 700;">Bring in the lineup from the venue (PDF or link)</summary><div style="margin-top: 10px;">'
+      + '<p class="hint" style="margin: 0 0 10px;">Pick the studio’s dances out of the venue’s schedule, so nobody types them in. You check the list below, then it goes on this competition’s tab in the sheet. The tab (not the venue’s file) stays what the app and site use, and nothing already there is deleted.</p>'
+      + '<div class="field"><label for="luUrl">Link to the venue’s schedule page <span style="font-weight: 400;">(has the times)</span></label><input id="luUrl" type="url" placeholder="https://…" value="' + esc(LU.url) + '"></div>'
+      + '<div class="field"><label for="luFile">…and/or the venue’s PDF <span style="font-weight: 400;">(has every dancer’s name; no times at some venues)</span></label><input id="luFile" type="file" accept="application/pdf,.pdf">' + (LU.pdfName ? '<p class="hint">' + esc(LU.pdfName) + ' is ready.</p>' : '') + '</div>'
+      + '<div class="field"><label for="luStudio">The studio’s name as the venue spells it</label><input id="luStudio" type="text" value="' + esc(LU.studio) + '"><p class="hint">Dances are picked by this name, never by song title (other studios use the same songs). Two spellings? Separate them with ;</p></div>'
+      + '<button type="button" class="btn dark" data-lu="read"' + (LU.busy ? ' disabled' : '') + '>' + (LU.busy ? esc(LU.busy) : 'Read the lineup') + '</button>';
+    if (mine && LU.err) h += '<div class="note" style="margin-top: 10px;">' + esc(LU.err) + '</div>';
+    if (mine && LU.msg) h += '<div class="note" style="margin-top: 10px;">' + esc(LU.msg) + '</div>';
+    if (R) {
+      const P = R.plan, flat = R.checked, nOk = flat.filter(x => x.status === 'ok').length, nDan = flat.filter(x => x.status === 'dancers').length, nNo = flat.filter(x => x.status === 'noroutine').length;
+      const chk = {}; flat.forEach(x => { chk['e' + x.entry.n] = x; });
+      const badge = (x) => !x ? '' : x.status === 'ok' ? '<span class="hint" style="color: #1b6e3c;">✓ on Routines, dancers match' + (x.fromGroup && x.missing.length ? ' (' + x.missing.length + ' on the group’s list aren’t in this number)' : '') + '</span>'
+        : x.status === 'dancers' ? '<span style="color: #8a5a00;">⚠ Dancers differ. Venue: ' + esc(x.entry.dancers.join(', ')) + '. Sheet: ' + esc(x.roster.join(', ') || '—') + '</span>'
+        : '<span style="color: #b00020;">✗ “' + esc(x.entry.title) + '” isn’t on the Routines tab. Add it there so the costume checklist and dancers fill in.</span>';
+      const line = (m, extra) => { const x = chk[m.key]; const r = m.row; return '<label style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer;"><input type="checkbox" data-lusel="' + esc(m.key) + '"' + (LU.sel[m.key] !== false ? ' checked' : '') + ' style="margin-top: 4px;"><span style="flex: 1; min-width: 0;"><b>' + (m.awards ? 'Awards after #' + esc(r[1]) : '#' + esc(r[1]) + ' ' + esc(r[2])) + '</b> · ' + esc(r[0] || 'no day') + (r[4] ? ' · ' + esc(r[4]) : ' · <span style="color: #b00020;">no time</span>') + (r[6] ? ' · Stage ' + esc(r[6]) : '') + (m.awards ? ' <span class="hint">(time is an estimate; check it)</span>' : '') + (x && x.dupTitle ? ' <span style="color: #8a5a00;">⚠ two of your dances share this title</span>' : '') + '<br>' + badge(x) + (extra ? '<br>' + extra : '') + '</span></label>'; };
+      h += '<div class="panel" style="margin: 14px 0 0;"><p style="margin: 0 0 4px;"><b>Read ' + R.total + ' dances' + (R.year ? ' (' + R.year + ')' : '') + '; ' + R.mineN + ' are ' + esc(LU.studio.split(/\s*[;|]\s*/)[0]) + '’s.</b></p>'
+        + '<p class="hint" style="margin: 0 0 10px;">' + nOk + ' match the Routines tab' + (nDan ? ', ' + nDan + (nDan === 1 ? ' has' : ' have') + ' different dancers' : '') + (nNo ? ', ' + nNo + (nNo === 1 ? ' isn’t' : ' aren’t') + ' on the Routines tab' : '') + '. Read from ' + esc(R.sources) + (R.noTimes ? '. <b>This source has no start times</b>; add the schedule page link to get them.' : '') + '</p>';
+      if (P.add.length) h += '<p style="margin: 10px 0 0;"><b>New on the “' + esc(R.tab) + '” tab (' + P.add.length + ')</b></p>' + P.add.map(m => line(m)).join('');
+      if (P.change.length) h += '<p style="margin: 14px 0 0;"><b>Already there, but different now (' + P.change.length + ')</b></p>' + P.change.map(x => line(x.made, '<span style="color: #8a5a00;">Will change: ' + x.diffs.map(d => esc(d.col) + ' ' + esc(d.from || '—') + ' → ' + esc(d.to)).join('; ') + '</span>')).join('');
+      if (P.same.length) h += '<p class="hint" style="margin: 14px 0 0;">' + P.same.length + ' already on the tab and the same. Left alone.</p>';
+      if (R.notIn.length) h += '<p class="hint" style="margin: 10px 0 0;"><b>On the Routines tab but not in this lineup:</b> ' + esc(R.notIn.join(', ')) + '. (Another competition’s, or spelled differently?)</p>';
+      const n = P.add.filter(m => LU.sel[m.key] !== false).length, k = P.change.filter(x => LU.sel[x.made.key] !== false).length;
+      h += '<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px;"><button type="button" class="btn primary" data-lu="write"' + (n + k ? '' : ' disabled') + '>' + (n ? 'Add ' + n + ' to the “' + esc(R.tab) + '” tab' : 'Update ' + k) + (n && k ? ' and update ' + k : '') + '</button><button type="button" class="btn ghost" data-lu="clear">Start over</button></div>'
+        + '<p class="hint" style="margin: 8px 0 0;">Arrival times aren’t in a lineup: fill those in on the tab. Untick anything that isn’t right; ticked rows only.</p>';
+      h += '</div>';
+    }
+    return h + '</div></details>';
+  }
+  document.addEventListener('input', (e) => { if (e.target.id === 'luUrl') LU.url = e.target.value; else if (e.target.id === 'luStudio') LU.studio = e.target.value; });
+  document.addEventListener('change', (e) => { const t = e.target;
+    if (t.dataset && t.dataset.lusel) { LU.sel[t.dataset.lusel] = t.checked; render(); return; }
+    if (t.id === 'luFile') { const f = t.files && t.files[0]; if (!f) { LU.pages = null; LU.pdfName = ''; return render(); }
+      LU.busy = 'Reading the PDF…'; LU.err = ''; LU.forId = compSel; render();
+      luReadPdf(f).then(pages => { LU.pages = pages; LU.pdfName = f.name + ' (' + pages.length + ' pages)'; LU.busy = ''; render(); }).catch(err => { LU.pages = null; LU.pdfName = ''; LU.busy = ''; LU.err = (err && err.message) || 'Couldn’t read that PDF.'; render(); }); } });
   let compOpenPrev = false;
   function compEditor() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; if (!c) return '';
     const rows = (c.days || []).reduce((n, d) => n + d.rows.filter(r => !r.awards).length, 0);
@@ -1573,6 +1683,7 @@
       + ['Prop transportation sign-up', 'Competition rules', 'Livestream', 'Hair video (newbies)', 'Makeup pictures'].map((lbl, i) => field('compL' + i, lbl + ' link', ((c.links || []).find(l => l.label.toLowerCase().startsWith(lbl.toLowerCase().split(' ')[0])) || {}).url || '', 400)).join('')
       + '<p class="hint">These also come from the Competitions tab of the workbook; whatever you type here wins.</p></div></details>'
       + '<div class="panel" style="margin: 0 0 12px;"><p class="hint" style="margin: 0 0 10px;">Competition schedules come from the competition’s tab in the Company sheet (Open the sheet under Company Routines and Rehearsals, at the top). To bring in changes, use <b>Check the sheet for updates</b> at the top of this page.</p>' + (calOf(c) ? '' : '<div class="note" style="margin-bottom: 14px;"><b>⚠ ' + esc(c.name) + ' isn’t on the Studio calendar.</b> Its dates, place and address come from there, so families won’t see when it is. On the Studio calendar, add a date called “Competition: ' + esc(c.name) + ' (City)”, or make the name in the sheet’s Competitions tab match the one on the calendar.</div>') + '</div>'
+      + luPanel(c)
       + (compMsg ? '<div class="note">' + compMsg + '</div>' : '')
       + checkBox(c)
       + compPreview(c)
@@ -1958,6 +2069,7 @@
     if (d.menu) { menuOpen = !menuOpen; navs(); return; }
     if (d.menux) { menuOpen = false; navs(); return; }
     if (d.go) return go(d.go);
+    if (d.lu) { if (d.lu === 'read') luRun(); else if (d.lu === 'write') luWrite(); else if (d.lu === 'clear') { LU.res = null; LU.err = ''; LU.msg = ''; LU.pages = null; LU.pdfName = ''; render(); } return; }
     if (d.perfagain) { measureAgain(); return; }
     if (d.who) { mailWho = d.who; const v = $('mailDraft') ? $('mailDraft').value : ''; render(); if ($('mailDraft')) $('mailDraft').value = v; return; }
     if (d.msample) { $('mailDraft').value = SAMPLE_EMAIL; return; }
