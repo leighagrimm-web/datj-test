@@ -580,7 +580,7 @@ class Component extends DCLogic {
     const forWeeks = (rate, wk) => Math.round(rate * (+wk || 0));
     const priceFor = (c) => forWeeks(weeklyOf(c), curS.weeks);
     const money = (n) => '$' + (Math.round(n * 100) % 100 ? (+n).toFixed(2) : Math.round(n));
-    const C = RAW.filter(c => !c.season || /session|summer|intensive|camp/i.test(c.season)).sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || (x.start || 0) - (y.start || 0)).map(c => {
+    const C = RAW.filter(c => !c.season || /session|summer|intensive|camp/i.test(c.season)).filter((c, i, a) => a.map(x => x.key).lastIndexOf(c.key) === i).sort((x, y) => DAYS.indexOf(x.day) - DAYS.indexOf(y.day) || (x.start || 0) - (y.start || 0)).map(c => {
       const lo = c.lo == null ? 0 : c.lo, hi = c.hi == null ? 99 : c.hi;
       return { id: idOf(c.key), key: c.key, day: c.day, time: (c.start != null ? (((Math.floor(c.start / 60) + 11) % 12 + 1) + ':' + String(c.start % 60).padStart(2, '0') + '\u00a0' + (c.start >= 720 ? 'PM' : 'AM')) : c.time), name: c.name.replace(/\//g, '/\u200B'), season: c.season || '', lo: lo, hi: hi,
         teacher: tOf(c), teacherDot: tOf(c) ? ' · ' + tOf(c) : '', studio: c.studio, price: priceFor(c), priceLabel: weeklyOf(c) === 0 ? 'Included' : curS.weeks ? '$' + priceFor(c) : 'TBD', note: (c.note || '').split('\n')[0].slice(0, 70),

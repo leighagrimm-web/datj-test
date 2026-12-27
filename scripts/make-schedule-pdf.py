@@ -28,7 +28,10 @@ def ages(c):
 def clean(n): return re.sub(r'\s+(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$', '', n)
 
 classes = [c for c in data['classes'] if not c.get('season') or re.search(r'session|summer|intensive|camp', c['season'], re.I)]
-season = next((c['season'] for c in classes if c.get('season')), '')
+# A class in two overlapping sessions (e.g. Session 2 and Sessions 3&4 while registration is open early) is listed once: the later session's copy wins
+_last = {c['key']: i for i, c in enumerate(classes)}
+classes = [c for i, c in enumerate(classes) if _last[c['key']] == i]
+season = next((c['season'] for c in reversed(classes) if c.get('season')), '')
 upd = data.get('updated', '')[:10]
 try: updTxt = datetime.date.fromisoformat(upd).strftime('%b %-d, %Y')
 except Exception: updTxt = upd
