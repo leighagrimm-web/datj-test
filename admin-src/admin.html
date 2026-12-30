@@ -1722,13 +1722,13 @@
     if (!url) return fail('Add the Company sheet link first (Open the sheet, at the top of this section).');
     if (!Rx || !window.DATJ_LINEUP) return fail('The reader is still loading. Try again in a second.');
     if (!RH.pages) return fail('Choose the roll sheets PDF first.');
-    const blocks = Rx.parse(RH.pages); if (!blocks.length) return fail('That doesn’t look like Studio Pro’s roll sheets. It should list “Roll Sheet: …” for each class. Print the season’s roll sheets to a PDF and try that file.');
+    const blocks = Rx.parse(RH.pages); if (!blocks.length) return fail('That doesn’t look like a Studio Pro print. It should be the season’s roll sheets (“Roll Sheet: …” for each class) or the season’s class list (Name, Class Days, Teacher). Print one of those to a PDF and try that file.');
     RH.busy = 'Comparing with the sheet…'; render();
     let existing; try { existing = (await luTabs(url, ['Rehearsals'])).Rehearsals; } catch (err) { return fail((err && err.message) || 'Couldn’t read the sheet.'); }
     if (!existing) return fail('Couldn’t read the Rehearsals tab. Is the sheet shared so the admin can see it?');
     const hi = existing.findIndex(r => /^date/i.test(String(r[0]).trim())), known = [...new Set(existing.slice(hi + 1).map(r => String(r[5] || '').trim()).filter(Boolean))];
-    const made = Rx.rows(blocks, known), plan = Rx.plan(made, existing);
-    RH.sel = {}; RH.res = { blocks: blocks, made: made, plan: plan, sheetUrl: url }; RH.busy = ''; render();
+    const skip = String(RH.skip || '').split(/[,;\s]+/).map(x => /^(\d{1,2})\/(\d{1,2})$/.exec(x)).filter(Boolean).map(m => (+m[1]) + '/' + (+m[2])); const made = Rx.rows(blocks, known).filter(m => { const q = m.iso.split('-'); return skip.indexOf((+q[1]) + '/' + (+q[2])) < 0; }), plan = Rx.plan(made, existing);
+    RH.sel = {}; RH.res = { blocks: blocks, made: made, plan: plan, sheetUrl: url, cut: blocks.filter(b => !b.dates.length && (!b.start || b.cut)).length }; RH.busy = ''; render();
   }
   async function rhWrite() {
     const R = RH.res; if (!R) return; const rows = R.plan.add.filter(m => RH.sel[m.block] !== false).map(m => window.DATJ_REHEARSALS.forSheet(m));
@@ -1740,15 +1740,15 @@
     RH.res = null; RH.err = ''; RH.msg = '✓ ' + res.added + ' rehearsals added to the Rehearsals tab.' + (res.skipped && res.skipped.length ? ' Already there, left alone: ' + res.skipped.length + '.' : '') + ' Now fill in the studio (room) for each one on the tab, then use “Check the sheet for updates”.'; render();
   }
   function rhPanel() {
-    const R = RH.res; let h = '<div class="panel"><p class="hint" style="margin: 0 0 10px;">Brittany prints the season’s roll sheets from Studio Pro (Seasons → the season → Roll Sheets → print or save as PDF) and picks that file here. The classes, teachers, days, times and dates are read into rows for the Rehearsals tab, so nobody types them in. You check the list, then it goes on the tab. Students’ names, ages, birthdays and parents’ phone numbers on the roll sheets are not kept. Studio Pro has no room, so the Studio column stays empty for you to fill in.</p>'
-      + '<div class="field"><label for="rhFile">Studio Pro roll sheets (PDF)</label><input id="rhFile" type="file" accept="application/pdf,.pdf">' + (RH.pdfName ? '<p class="hint">' + esc(RH.pdfName) + '</p>' : '') + '</div>'
-      + '<button type="button" class="btn dark" data-rh="read"' + (RH.busy ? ' disabled' : '') + '>' + (RH.busy ? esc(RH.busy) : 'Read the rehearsals') + '</button>';
+    const R = RH.res; let h = '<div class="panel"><p class="hint" style="margin: 0 0 10px;">Brittany prints the season from Studio Pro (the season’s Roll Sheets, or its class list) to a PDF and picks that file here. The classes, teachers, days, times and dates are read into rows for the Rehearsals tab, so nobody types them in. The class list has no list of dates, so it adds every week from start to end; type the weeks with no class in “No class on” below. You check the list, then it goes on the tab. Students’ names, ages, birthdays and parents’ phone numbers on the roll sheets are not kept. Studio Pro has no room, so the Studio column stays empty for you to fill in.</p>'
+      + '<div class="field"><label for="rhFile">Studio Pro print (PDF)</label><input id="rhFile" type="file" accept="application/pdf,.pdf">' + (RH.pdfName ? '<p class="hint">' + esc(RH.pdfName) + '</p>' : '') + '</div>'
+      + '<div class="field"><label for="rhSkip">No class on (optional)</label><input id="rhSkip" type="text" placeholder="3/13, 3/20, 3/27" value="' + esc(RH.skip || '') + '"><p class="hint">Dates with no rehearsal, month/day, separated by commas. Those weeks are left out.</p></div>' + '<button type="button" class="btn dark" data-rh="read"' + (RH.busy ? ' disabled' : '') + '>' + (RH.busy ? esc(RH.busy) : 'Read the rehearsals') + '</button>';
     if (RH.err) h += '<div class="note" style="margin-top: 10px;">' + esc(RH.err) + '</div>';
     if (RH.msg) h += '<div class="note" style="margin-top: 10px;">' + esc(RH.msg) + '</div>';
     if (R) {
       const P = R.plan, by = {}; P.add.forEach(m => { (by[m.block] = by[m.block] || []).push(m); });
       const nOn = P.add.filter(m => RH.sel[m.block] !== false).length, cls = Object.keys(by);
-      h += '<div class="panel" style="margin: 14px 0 0;"><p style="margin: 0 0 4px;"><b>Read ' + R.blocks.length + ' classes: ' + R.made.length + ' rehearsals.</b></p><p class="hint" style="margin: 0 0 10px;">' + P.add.length + ' are new, ' + P.same.length + ' are already on the tab' + (P.differ.length ? ', ' + P.differ.length + ' clash with a different entry at the same time' : '') + '.</p>';
+      h += '<div class="panel" style="margin: 14px 0 0;"><p style="margin: 0 0 4px;"><b>Read ' + R.blocks.length + ' classes: ' + R.made.length + ' rehearsals.</b></p>' + (R.cut ? '<p style="margin: 0 0 8px; color: #b00020;">⚠ ' + R.cut + ' class' + (R.cut === 1 ? ' was' : 'es were') + ' cut off in the PDF (no dates or teacher) and skipped. Print again so every class fits, then read it again.</p>' : '') + '<p class="hint" style="margin: 0 0 10px;">' + P.add.length + ' are new, ' + P.same.length + ' are already on the tab' + (P.differ.length ? ', ' + P.differ.length + ' clash with a different entry at the same time' : '') + '.</p>';
       h += cls.map(c => { const ms = by[c], f = ms[0], l = ms[ms.length - 1], bad = ms.some(m => !m.ok);
         return '<label style="display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer;"><input type="checkbox" data-rhsel="' + esc(c) + '"' + (RH.sel[c] !== false ? ' checked' : '') + ' style="margin-top: 4px;"><span><b>' + esc(f.row[6]) + '</b>' + (f.row[7] ? ' · ' + esc(f.row[7]) : '') + '<br><span class="hint">' + esc(f.row[5]) + ' · ' + esc(f.row[1]) + ' ' + esc(f.row[2]) + (f.row[3] ? '–' + esc(f.row[3]) : '') + ' · ' + ms.length + ' dates, ' + esc(f.row[0]) + ' to ' + esc(l.row[0]) + '</span>' + (bad ? '<br><span style="color: #b00020;">⚠ No time found on the roll sheet. Fix it on the tab.</span>' : '') + '</span></label>'; }).join('');
       if (P.differ.length) h += '<p style="margin: 14px 0 0;"><b>Same time and teacher, different entry (left alone)</b></p>' + P.differ.slice(0, 12).map(m => '<p class="hint" style="margin: 4px 0;">' + esc(m.row[0]) + ' ' + esc(m.row[2]) + ' · ' + esc(m.row[5]) + ': roll sheet says “' + esc(m.row[6]) + '”, the tab has “' + esc(m.sheet.join('; ')) + '”</p>').join('') + (P.differ.length > 12 ? '<p class="hint">…and ' + (P.differ.length - 12) + ' more.</p>' : '');
@@ -1757,7 +1757,7 @@
     return h + '</div>';
   }
   document.addEventListener('change', (e) => { const t = e.target; if (!t) return;
-    if (t.dataset && t.dataset.rhsel !== undefined) { RH.sel[t.dataset.rhsel] = t.checked; render(); return; }
+    if (t.id === 'rhSkip') { RH.skip = t.value; return; } if (t.dataset && t.dataset.rhsel !== undefined) { RH.sel[t.dataset.rhsel] = t.checked; render(); return; }
     if (t.id === 'rhFile') { const f = t.files && t.files[0]; if (!f) { RH.pages = null; RH.pdfName = ''; return render(); } rhRead(f); } });
   let compOpenPrev = false;
   function compEditor() { const L = compsList(); const c = L.find(x => x.id === compSel) || L[0]; if (!c) return '';

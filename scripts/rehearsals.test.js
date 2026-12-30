@@ -40,4 +40,15 @@ ok(R.forSheet(plan.add[0])[0].split('/').length === 3, 'date goes to the sheet a
 // a roll sheet with no dates listed falls back to every week of the span
 const noDates = R.parse([['Roll Sheet: Team Rehearsal', 'Teacher: Kelly Fake', 'Start Date: Jan 09,2027', 'End Date: Jan 30,2027', 'Days: Saturday 8:30 AM-9:30 AM', 'Name Age/Gender Rec', '1 Zed Placeholder'].join('\n')]);
 ok(R.rows(noDates).length === 4, 'no date headings: every Saturday of the span (got ' + R.rows(noDates).length + ')');
+// a print that lists the students first and the date headings last, run together
+const sheet3 = ['Roll Sheet: Sam & Tai Solos', 'Teacher: Katie Test', 'Start Date: Jan 09,2027', 'End Date: Apr 03,2027', 'Days: Saturday 9:00 AM-9:30 AM', 'Name', 'Age/Gender', '1', 'Sam Example', 'Parent: Pat Example -- Phone #: 5550003333', '11/F', 'Oct 3, 2011', '01/0901/1601/2301/3002/0602/1302/2002/2703/0604/03'].join('\n');
+const b3 = R.parse([sheet3])[0];
+ok(b3.dates.length === 10 && b3.dates[0].m === 1 && b3.dates[0].d === 9 && b3.dates[9].m === 4 && b3.dates[9].d === 3, 'run-together date line read as 10 dates (got ' + b3.dates.length + ')');
+ok(!R.rows([b3], []).some(m => m.iso === '2027-03-13'), 'no-class Saturdays not added from that layout');
+ok(!/Example|5550/.test(JSON.stringify(b3)), 'no student or parent details kept');
+// the season class-list layout (no student rows; every week from start to end)
+const list = ['Location', 'Name', 'Class Days', 'Teacher', 'Fee', 'Gender Enrollment', 'Prospect', 'Heights', 'Pat & Quinn', 'Solos', '(class_detail.php?', 'cid=1)', 'Saturday', '8:00 AM to 8:30', 'AM', 'Jan 9 to Apr 3', 'Katie Test', '(staff_detail.php?', 'stid=2)', '$ 0.00 CE', '2 of 0'].join('\n');
+const bl = R.parse([list], '2026-12-29');
+ok(bl.length === 1 && bl[0].cls === 'Pat & Quinn Solos' && bl[0].teacher === 'Katie Test' && bl[0].slots[0].from === '8:00 AM' && bl[0].start.y === 2027 && bl[0].end.m === 4, 'class-list layout read: ' + JSON.stringify(bl[0]));
+ok(R.rows(bl, []).length === 13, 'class list adds every Saturday (13)');
 console.log(n + ' checks, ' + fails + ' failed'); process.exit(fails ? 1 : 0);

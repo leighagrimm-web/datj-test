@@ -25,8 +25,9 @@
 
   // ---------------------------------------------------------------- reading the roll sheets
   // pages: the text of each PDF page, lines separated by newlines (the same shape the lineup reader's pageText gives)
-  R.parse = function (pages) {
+  R.parse = function (pages, now) {
     var lines = []; [].concat(pages || []).forEach(function (p) { String(p || '').split(/\r?\n/).forEach(function (l) { l = clean(l); if (l) lines.push(l); }); });
+    if (lines.some(function (l) { return /^\(class_detail\.php\?/i.test(l); })) return parseList(lines, now);
     var starts = []; lines.forEach(function (l, i) { if (/^Roll Sheet:\s*\S/i.test(l)) starts.push(i); });
     var blocks = [];
     starts.forEach(function (s, bi) {
@@ -49,10 +50,46 @@
           toks.forEach(function (t) { var p = t.split('/'); b.dates.push({ m: +p[0], d: +p[1] }); });
         }
       }
+      // Some prints put the date headings after the students, run together with no spaces ("01/0901/16…"): take the one line that is only dates
+      if (!b.dates.length) { seg.forEach(function (l) { if (b.dates.length) return; var c = l.replace(/\s+/g, ''); if (!/\d\/\d/.test(c) || !/^(\d{1,2}\/\d{1,2})+$/.test(c)) return;
+        (/\s/.test(l) ? l.split(/\s+/) : c.match(/\d{1,2}\/\d{1,2}/g)).forEach(function (t) { var p = t.split('/'); b.dates.push({ m: +p[0], d: +p[1] }); }); }); }
       blocks.push(b);
     });
     return blocks;
   };
+
+  // The other print view: Studio Pro's season class list (Location | Name | Class Days | Teacher | Fee | Enrollment), one row per class,
+  // each cell on its own line. No students are listed; the dates are the season's start and end, so every week of that span is used.
+  // "Jan 9 to Apr 3" has no year: the next time that date comes up from today (or the year it started, if it's still running).
+  function parseList(lines, now) {
+    var DAYRE = /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)s?$/i, TIME = /(\d{1,2}:\d{2})\s*([AP]M)\s*to\s*(\d{1,2}:\d{2})\s*([AP]M)/i, RANGE = /^([A-Za-z]{3,9})\.?\s+(\d{1,2})\s+to\s+([A-Za-z]{3,9})\.?\s+(\d{1,2})$/;
+    var today = now ? new Date(now) : new Date(), blocks = [], i = 0, head = 0;
+    for (var h = 0; h < lines.length; h++) { if (/Enrollment$/i.test(lines[h])) { head = h + 1; break; } }
+    var recStart = head;
+    for (i = head; i < lines.length; i++) {
+      if (!/^\d+\s+of\s+\d+$/i.test(lines[i])) continue;           // the enrollment cell ends each class
+      var rec = lines.slice(recStart, i + 1); recStart = i + 1;
+      var ci = -1; rec.forEach(function (l, k) { if (ci < 0 && /^\(class_detail\.php\?/i.test(l)) ci = k; }); if (ci < 0) continue;
+      var nameLines = rec.slice(0, ci); while (nameLines.length && /^(Prospect|Heights)$/i.test(nameLines[0])) nameLines.shift();
+      var rest = rec.slice(ci + 1), slots = [], cur = null;
+      // after the class id line: day, then the time (it may wrap), possibly more days
+      var ri = rest.findIndex(function (l) { return /^cid=/i.test(l); }); var after = rest.slice(ri + 1), range = null, teacher = [];
+      for (var q = 0; q < after.length; q++) {
+        var l = after[q], m;
+        if (DAYRE.test(l)) { cur = l.toLowerCase().replace(/s$/, ''); continue; }
+        var joined = l + ' ' + (after[q + 1] || ''), tm = TIME.exec(joined);
+        if (cur && tm && /\d:\d\d/.test(l)) { slots.push({ day: cur, from: tidyTime(tm[1] + ' ' + tm[2]), to: tidyTime(tm[3] + ' ' + tm[4]) }); if (!TIME.test(l)) q++; continue; }
+        if ((m = RANGE.exec(l)) && MONTHS[m[1].slice(0, 3).toLowerCase()]) { range = { a: { m: MONTHS[m[1].slice(0, 3).toLowerCase()], d: +m[2] }, b: { m: MONTHS[m[3].slice(0, 3).toLowerCase()], d: +m[4] } }; continue; }
+        if (/^\(staff_detail\.php\?/i.test(l)) break;
+        if (range) teacher.push(l);
+      }
+      var y = today.getFullYear(), start = { y: y, m: range ? range.a.m : 1, d: range ? range.a.d : 1 };
+      if (range) { var endY0 = Date.UTC(y, range.b.m - 1, range.b.d); if (endY0 < Date.UTC(y, today.getMonth(), today.getDate()) - 86400000) { start.y = y + 1; } }
+      var end = range ? { y: range.b.m < range.a.m ? start.y + 1 : start.y, m: range.b.m, d: range.b.d } : null;
+      blocks.push({ cls: clean(nameLines.join(' ')), teacher: clean(teacher.join(' ')), start: range ? start : null, end: end, slots: slots, dates: [], cut: !range || !teacher.length });
+    }
+    return blocks;
+  }
 
   // Year for a MM/DD that falls inside the class's start-to-end span (a class can run past New Year)
   function yearFor(b, m) { if (!b.start) return new Date().getFullYear(); return m < b.start.m ? b.start.y + 1 : b.start.y; }
