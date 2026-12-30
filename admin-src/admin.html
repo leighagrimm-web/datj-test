@@ -480,6 +480,24 @@
   const lvOn = (l) => Math.max(0, Math.min(5, Math.round(+l.on) || 0));
   const lvList = () => ((draft.levels || {}).list || []).map((l, i) => ({ l: l, i: i })).sort((x, y) => (lvOn(x.l) || 9) - (lvOn(y.l) || 9) || x.i - y.i).map(x => x.l);
   const lvBarsHtml = (k) => { const d = (((draft.levels || {}).list) || []).find(x => x.k === k) || LVDEF.find(x => x.k === k) || { on: 0 }; return '<span aria-hidden="true" style="display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; vertical-align: -2px;">' + [0, 1, 2, 3, 4].map(i => '<i style="display: block; width: 4px; border-radius: 1px; ' + (!lvOn(d) ? 'height: 4px; background: #111111; opacity: 0.55;' : 'height: ' + (6 + i * 2.5) + 'px; background: ' + (i < lvOn(d) ? '#00ADB5' : '#D5D9D8') + ';') + '"></i>').join('') + '</span>'; };
+  // Style filters: the chips above the class schedule. Name, the words a class name must contain, and words that rule it out.
+  const fltNames = () => { const seen = []; CLASSES.forEach(c => { const n = String(c.name).replace(/\u200b/g, '').replace(/\s+/g, ' ').trim().replace(/ (Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)$/, ''); if (!seen.includes(n)) seen.push(n); }); return seen; };
+  const fltInfo = (f) => { const m = fltNames().filter(n => String(f.name || '').trim() && fltHit(f, n));
+    return m.length ? '<b>' + m.length + ' class' + (m.length === 1 ? '' : 'es') + ':</b> ' + esc(m.slice(0, 8).join(', ')) + (m.length > 8 ? ' and ' + (m.length - 8) + ' more' : '') : '<b>No classes match right now,</b> so this button stays hidden on the site until one does.'; };
+  const fltUnmatched = () => { const raw = filtRaw(), um = fltNames().filter(n => !raw.some(f => String(f.name || '').trim() && fltHit(f, n)));
+    return um.length ? '<b>' + um.length + ' class' + (um.length === 1 ? ' is' : 'es are') + ' in no filter,</b> so only “All styles” shows ' + (um.length === 1 ? 'it' : 'them') + ': ' + esc(um.join(', ')) : 'Every class is in at least one filter.'; };
+  const filtersEditor = () => { const raw = filtRaw();
+    return '<p class="lede" style="margin: 0 0 12px;">The style buttons above the class schedule (Ballet, Jazz, Tap…). Each one shows the classes whose name contains one of its words. A class can be in more than one (a “Combo” class can show under both Ballet and Jazz). Change the name or the words, reorder them, remove one, or add your own.</p>'
+      + '<div class="panel" style="display: grid; gap: 12px;">' + raw.map((f, i) => '<div style="border-bottom: 1px solid var(--line); padding-bottom: 12px;"><div style="display: grid; grid-template-columns: minmax(140px, 1fr) minmax(180px, 2fr) minmax(120px, 1fr); gap: 10px; align-items: end;">'
+        + '<label class="field" style="margin: 0;"><span class="row"><span>Filter name</span></span><input type="text" data-flt="name" data-i="' + i + '" maxlength="30" value="' + esc(f.name) + '"></label>'
+        + '<label class="field" style="margin: 0;"><span class="row"><span>Shows classes with any of these words</span></span><input type="text" data-flt="words" data-i="' + i + '" maxlength="200" value="' + esc(f.words) + '" placeholder="ballet, pointe"></label>'
+        + '<label class="field" style="margin: 0;"><span class="row"><span>But not <span class="count">(optional)</span></span></span><input type="text" data-flt="not" data-i="' + i + '" maxlength="120" value="' + esc(f.not || '') + '" placeholder="hip hop company"></label></div>'
+        + '<div style="display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap;"><span class="hint" id="fltm-' + i + '" style="flex: 1 1 240px; margin: 0;">' + fltInfo(f) + '</span>'
+        + '<button type="button" class="mini" data-fltup="' + i + '" aria-label="Move ' + esc(f.name) + ' up"' + (i === 0 ? ' disabled' : '') + '>↑</button><button type="button" class="mini" data-fltdn="' + i + '" aria-label="Move ' + esc(f.name) + ' down"' + (i === raw.length - 1 ? ' disabled' : '') + '>↓</button>'
+        + '<button type="button" class="btn ghost" data-fltdel="' + i + '"' + (raw.length < 2 ? ' disabled' : '') + ' style="padding: 6px 10px; font-size: 12px;">Remove</button></div></div>').join('') + '</div>'
+      + '<p class="hint" id="fltun" style="margin: 10px 0 0;">' + fltUnmatched() + '</p>'
+      + '<p style="margin: 10px 0 0; display: flex; gap: 10px; flex-wrap: wrap;">' + (raw.length < 20 ? '<button type="button" class="btn ghost" data-fltadd="1">+ Add a filter</button>' : '') + '<button type="button" class="btn ghost" data-fltreset="1">Put back the original filters</button></p>'
+      + '<p class="hint" style="margin: 8px 0 0;">Words aren’t case-sensitive and match anywhere in the class name, so “tap” also finds “Tiny Tap”. Separate words with commas. The same filters are used for the instructors’ “Teaches” lists and the free-trial form. Changes stay private until you Publish.</p>'; };
   const levelsEditor = () => { const list = lvList(); return '<p class="lede" style="margin: 0 0 12px;">The bars next to each class on the schedule. Families see these names and descriptions in the schedule’s Level filter and under “What do the bars mean?”. Change the bars, rename a level, or remove one you don’t use.</p>'
     + '<div class="panel" style="display: grid; gap: 12px;">' + list.map(l => '<div style="display: grid; grid-template-columns: 34px minmax(120px, 1fr) minmax(160px, 2fr) 120px; gap: 10px; align-items: end;"><span style="padding-bottom: 12px;">' + lvBarsHtml(l.k) + '</span>'
       + field('lvName-' + l.k, 'Name', l.name, 20) + field('lvWho-' + l.k, 'Who it’s for', l.who, 60)
@@ -493,12 +511,17 @@
       + teachNames().map(n => '<option' + (n === c.ti.t ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select>' + (c.ti.how === 'check' ? '<span style="display: block; font-size: 12px; color: #00727A; margin-top: 4px;">New time in Studio Pro. Same teacher? <button type="button" class="btn ghost" data-teachok="' + esc(c.key) + '" data-teachv="' + esc(c.ti.t) + '" style="padding: 4px 10px; font-size: 12px; margin-left: 4px;">Yes, ' + esc(c.ti.t) + '</button></span>' : '') + '</td><td><select data-lvl="' + esc(c.key) + '" aria-label="Level for ' + esc(c.name + ' ' + c.day) + '" style="padding: 9px; font: inherit; border: 1px solid var(--line); background: #FFFFFF; min-width: 150px;"><option value="">' + esc(((draft.levels || {}).list || []).some(l => l.k === lvFromName(c.name)) ? lvName(lvFromName(c.name)) : 'No level') + ' (from the name)</option>' + lvList().map(d => '<option value="' + d.k + '"' + (((draft.levels || {}).by || {})[c.key] === d.k ? ' selected' : '') + '>' + esc(lvName(d.k)) + '</option>').join('') + '</select></td></tr>';
     return '<p class="lede" style="margin: 0 0 10px;">' + (need.length ? '<b>' + need.length + ' class' + (need.length === 1 ? '' : 'es') + ' to check</b> (at the top). ' : 'Every class has a teacher. ') + 'Teachers aren’t in Studio Pro’s public schedule, so they’re set here. They show on the schedule, the teacher filter, instructor pages and the printable schedule. Classes keep their teacher from session to session.</p>'
       + '<div style="overflow-x: auto;"><table class="ptable"><thead><tr><th>Class</th><th>Teacher</th><th>Level</th></tr></thead><tbody>' + need.concat(L.filter(c => !need.includes(c))).map(row).join('') + '</tbody></table></div>'; };
-  const styleOf = (n) => { const r = []; const t = n.toLowerCase();
-    if (/tiny tots|disney|basics|tiny tap/.test(t)) r.push('Tiny Tots & Preschool'); if (/ballet|pointe|combo/.test(t)) r.push('Ballet'); if (/jazz|combo/.test(t)) r.push('Jazz'); if (/tap/.test(t)) r.push('Tap');
-    if (/hip hop/.test(t)) r.push('Hip Hop'); if (/break/.test(t)) r.push('Breaking'); if (/acro/.test(t)) r.push('Acro'); if (/contemporary|modern/.test(t)) r.push('Contemporary');
-    if (/musical/.test(t)) r.push('Musical Theater'); if (/bollywood/.test(t)) r.push('Bollywood'); return r; };
+  // Class filters: the style chips on the Classes page and which classes each one shows. Defaults below; Brittany edits them
+  // under Classes → Style filters (saved as draft.filters). A filter shows any class whose name has one of its words.
+  const FILT0 = [{ name: 'Ballet', words: 'ballet, pointe, combo' }, { name: 'Jazz', words: 'jazz, combo', not: 'hip hop company' }, { name: 'Tap', words: 'tap' }, { name: 'Hip Hop', words: 'hip hop' }, { name: 'Breaking', words: 'break' }, { name: 'Acro', words: 'acro' }, { name: 'Contemporary', words: 'contemporary, modern' }, { name: 'Musical Theater', words: 'musical' }, { name: 'Bollywood', words: 'bollywood' }, { name: 'Tiny Tots & Preschool', words: 'tiny tots, disney, basics, tiny tap' }, { name: 'Technique', words: 'leaps, conditioning', tch: false }, { name: 'Company', words: 'company' }];
+  const filtRaw = () => Array.isArray(draft.filters) && draft.filters.length ? draft.filters : FILT0;
+  const ensureFilt = () => { if (!Array.isArray(draft.filters) || !draft.filters.length) draft.filters = FILT0.map(f => Object.assign({}, f)); return draft.filters; };
+  const fltWs = (v) => String(v || '').toLowerCase().replace(/\u200b/g, '').split(/[,\n;]/).map(x => x.trim()).filter(Boolean);
+  const fltHit = (f, n) => { const t = String(n || '').toLowerCase().replace(/\u200b/g, ''), w = fltWs(f.words), x = fltWs(f.not); return w.some(k => t.includes(k)) && !x.some(k => t.includes(k)); };
+  const styleOf = (n) => filtRaw().filter(f => String(f.name || '').trim() && fltHit(f, n)).map(f => String(f.name).trim()).filter((x, i, arr) => arr.indexOf(x) === i);
   const teaches = (p, c) => { const t = teachOf(c); const first = String(p.name || '').split(' ')[0]; return !!t && (t === first || t === p.name || t === p.tag); };
-  const stylesFor = (p) => { const st = []; CLASSES.filter(c => teaches(p, c)).forEach(c => styleOf(c.name).forEach(x => { if (!st.includes(x)) st.push(x); })); return st; };
+  const stylesAuto = (p) => { const st = []; CLASSES.filter(c => teaches(p, c)).forEach(c => styleOf(c.name).forEach(x => { if (!st.includes(x) && (filtRaw().find(f => String(f.name).trim() === x) || {}).tch !== false) st.push(x); })); return st; };
+  const stylesFor = (p) => Array.isArray(p.styles) ? p.styles.map(x => String(x || '').trim()).filter(Boolean) : stylesAuto(p);
   const classCount = (p) => CLASSES.filter(c => teaches(p, c)).length;
 
   // ---------- navigation ----------
@@ -626,7 +649,7 @@
   // ---------- another device published since this draft started: keep both, section by section ----------
   const SECNAME = { recital: 'Annual Performance switch', season: 'Between seasons page', calSheet: 'Calendar sheet link', banner: 'Top banner',
     home: 'Homepage', nav: 'Menu', prices: 'Sessions & prices', photos: 'Photos', featured: 'Featured events', calendar: 'Studio calendar',
-    coEdit: 'Company Central', policies: 'Policies', rc: 'Annual Performance', lists: 'Page cards', texts: 'Page text', teachers: 'Teachers', levels: 'Class levels', staff: 'Instructors & staff' };
+    coEdit: 'Company Central', policies: 'Policies', rc: 'Annual Performance', lists: 'Page cards', texts: 'Page text', teachers: 'Teachers', levels: 'Class levels', filters: 'Class style filters', staff: 'Instructors & staff' };
   let merge = null;
   async function offerMerge(res) {
     const L = await api('load');
@@ -1016,9 +1039,14 @@
               + (other ? '<input type="text" id="sT" maxlength="24" value="' + esc(ROLES.includes(cur) ? '' : cur) + '" placeholder="e.g. Assistant director" style="display: block; width: 100%; padding: 12px; border: 1px solid #C9CDCB; margin-top: 8px; font-size: 15px;">' : '')
               + '<div class="hint">Shows above their name on the card and in their bio.</div></div>'; })()
         + field('sN', 'Name', s.name, 30, { hint: 'As families know them.' })
-        + field('sR', 'Title or styles', s.role, 40, { optional: true, ph: st.join(' · ') || 'e.g. Owner', hint: 'Leave empty to show the styles they teach.' })
+        + field('sR', 'Title or styles', s.role, 200, { optional: true, ph: st.join(' · ') || 'e.g. Owner', hint: 'Leave empty to show the styles they teach.' })
         + field('sB', 'Bio', s.bio, 2000, { area: true, ph: 'Two or three sentences: training, what they love teaching, a fun fact.', hint: 'Start a line with “- ” to make a bullet.' })
-        + '<div class="field"><div class="row"><span>Styles they teach</span></div>' + (st.length ? '<div class="styles">' + st.map(x => '<span>' + esc(x) + '</span>').join('') + '</div><div class="hint">From the class schedule (' + cc + ' class' + (cc === 1 ? '' : 'es') + '). Updates by itself.</div>' : '<div class="hint">No classes on the schedule with this name.</div>') + '</div>'
+        + (() => { const mine = Array.isArray(s.styles), names = filtRaw().map(f => String(f.name || '').trim()).filter((x, i, arr) => x && arr.indexOf(x) === i && !st.includes(x));
+            return '<div class="field"><div class="row"><span>Styles they teach</span></div>'
+              + (st.length ? '<div class="styles">' + st.map((x, j) => '<span>' + esc(x) + '<button type="button" data-styrm="' + j + '" aria-label="Remove ' + esc(x) + '" style="border: 0; background: none; cursor: pointer; font: inherit; font-size: 15px; line-height: 1; padding: 0 0 0 7px; color: inherit;">×</button></span>').join('') + '</div>' : '<div class="hint" style="margin-bottom: 6px;">' + (mine ? 'No styles are shown for them.' : 'No classes on the schedule with this name.') + '</div>')
+              + '<div style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;"><input type="text" id="sStyNew" list="sStyList" maxlength="30" placeholder="Add a style, like Tap" style="flex: 1 1 180px; padding: 10px; border: 1px solid #C9CDCB; font-size: 15px;"><datalist id="sStyList">' + names.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist><button type="button" class="btn" data-styadd="1">Add</button></div>'
+              + '<div class="hint">' + (mine ? 'You set this list yourself, so it no longer follows the class schedule.' : 'Pulled from the class schedule (' + cc + ' class' + (cc === 1 ? '' : 'es') + ') and updates by itself, until you remove or add one.') + ' Tap × to remove a style. This only changes the About page; it doesn’t change the schedule.</div>'
+              + (mine ? '<div style="margin-top: 8px;"><button type="button" class="btn ghost" data-styauto="1">Use the class schedule again</button></div>' : '') + '</div>'; })()
         + '<div style="display: flex; gap: 10px; flex-wrap: wrap;"><button type="button" class="btn dark" data-close="1">Done</button><button type="button" class="btn ghost" data-del="' + i + '">Remove from site</button></div>'
         + (confirmDel === i ? '<div class="confirm" role="alert"><span>Remove ' + esc(s.name || 'this person') + ' from the About page?</span><button type="button" class="btn dark" data-delyes="' + i + '">Remove</button><button type="button" class="btn ghost" data-delno="1">Keep</button></div>' : '')
         + '</div><div class="previewbox" id="pv">' + staffPreview(s) + '</div></div></div>';
@@ -1219,7 +1247,7 @@
   const TXT = {
     introBody: ['Homepage intro (under “Make room for possibility”)', 400, true], story: ['The studio story', 2500, true, 'Leave an empty line between paragraphs.'],
     companyIntro: ['What Company is', 600, true], auditions: ['Paragraph', 200, true], auditionsMore: ['More details (the side panel)', 1200, true, 'Opens from the Audition details button. Start a line with “## ” for a heading like When, and “- ” for a bullet.'],
-    address: ['Address', 80], phone: ['Phone', 20], email: ['Email', 60], hours: ['Front desk hours', 200, true],
+    address: ['Address', 80], phone: ['Phone', 20], email: ['Email', 60], hours: ['Front desk hours', 400, true, 'One day per line, like “Mon–Thu: 3:30–8:30 PM”. Each line shows as its own row on the About page.'],
     perfNote: ['Annual Performance line on the Pricing page', 240, true], schedulePdf: ['Printable schedule (PDF link)', 400, false, 'The “Download the schedule” button on the Classes page. Leave it as DATJ_Class_Schedule.pdf: that PDF rebuilds itself every night from Studio Pro.'],
     facebook: ['Facebook link', 200], instagram: ['Instagram link', 200], giftAmounts: ['Gift card amounts', 60, false, 'Separate with commas, e.g. $25, $50, $100. “Custom” is added after them.'],
     dressNote: ['Line under “What to wear.”', 140, true, 'Current Families page, next to the Dress code heading. Leave empty to hide it.'], policiesNote: ['Line under “The fine print.”', 140, true, 'Pricing page, next to the Policies heading. Leave empty to hide it.'],
@@ -1269,7 +1297,7 @@
       + '<p class="pv-note">' + (draft.texts.giftShow === 'on' ? 'Showing on the site.' : 'Hidden on the site (switched off above).') + '</p>'
       + '<div class="lbl" style="margin-top: 16px;">Merch</div>' + pvSec('#111111', '#FFFFFF', pvP(TX('merchNote'), 'Merch note'))
       + '<p class="pv-note">' + (draft.texts.merchShow === 'on' ? 'Showing on the site.' : 'Hidden on the site (switched off above).') + '</p>',
-    contact: () => '<div class="lbl">Visit, on the About page</div>' + pvSec('#111111', '#FFFFFF', pvKick('Visit', '#00ADB5') + pvP(TX('address'), 'Address') + '<p style="font-size: 14px; margin: 0 0 4px;">' + esc(TX('phone')) + '</p><p style="font-size: 14px; margin: 0 0 10px;">' + esc(TX('email')) + '</p>' + pvKick('Front desk hours', '#00ADB5') + pvP(TX('hours'), 'Hours')),
+    contact: () => '<div class="lbl">Visit, on the About page</div>' + pvSec('#111111', '#FFFFFF', pvKick('Visit', '#00ADB5') + pvP(TX('address'), 'Address') + '<p style="font-size: 14px; margin: 0 0 4px;">' + esc(TX('phone')) + '</p><p style="font-size: 14px; margin: 0 0 10px;">' + esc(TX('email')) + '</p>' + pvKick('Front desk hours', '#00ADB5') + (String(TX('hours') || '').trim() ? String(TX('hours')).split(/\r?\n/).filter(l => l.trim()).map(l => pvP(l, 'Hours')).join('') : pvP('', 'Hours'))),
     social: () => '<div class="lbl">Footer icons</div>' + pvSec('#000000', '#FFFFFF', ['facebook', 'instagram'].map(k => '<span style="display: inline-block; margin-right: 14px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: ' + (TX(k).trim() ? 1 : 0.35) + ';">' + (k === 'facebook' ? 'Facebook' : 'Instagram') + '</span>').join(''))
       + '<p class="pv-note">An icon shows only when its link is filled in.</p>',
     intro: () => '<div class="lbl">On the homepage</div>' + pvSec('#FFFFFF', '#111111', pvP(TX('introBody'), 'Intro')),
@@ -1283,6 +1311,7 @@
       + '<button type="button" class="btn" id="dspRefresh"' + (dspBusy ? ' disabled' : '') + '>' + (dspBusy ? 'Refreshing… ' + dspStep : '↻ Refresh from Studio Pro now') + '</button>'
       + (dspMsg ? '<p style="margin: 12px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-line;">' + esc(dspMsg) + '</p>' : '')
       + '<p class="lede" style="margin: 12px 0 0; font-size: 12px;">Prototype: the refresh shows on this browser right away. On the real site, this button updates it for everyone.</p></div>'
+      + sec('Style filters', '', filtersEditor())
       + sec('Levels', '', levelsEditor())
       + sec('Teachers', '', teacherTable())
       + '<h2>Dance style cards</h2>' + cList('styles'),
@@ -2089,7 +2118,7 @@
       shrink(file, (u) => { if (/^prog/.test(k)) draft.home.programs[+k.slice(4)].photo = u; else draft.photos[k] = u; saveDraft(); render(); }, 1200, 900); }));
     if (page === 'photos') document.querySelectorAll('[data-slot]').forEach(el => { const k = el.dataset.slot; bindDrive('ph-' + k + '-d', u => { if (/^prog/.test(k)) draft.home.programs[+k.slice(4)].photo = u; else draft.photos[k] = u; }); });
     if (page === 'staff' && openItem >= 0) { const s = draft.staff[openItem]; const up = () => pv().innerHTML = staffPreview(s);
-      bind('sN', 30, v => s.name = v, up); { const st = $('sT'); if (st) st.addEventListener('input', () => { s.tag = st.value; saveDraft(); up(); }); } bind('sR', 40, v => s.role = v, up); bind('sB', 2000, v => s.bio = v, () => { up(); const tg = document.querySelector('.item.open .tag'); if (tg) tg.style.display = s.bio.trim() ? 'none' : ''; });
+      bind('sN', 30, v => s.name = v, up); { const st = $('sT'); if (st) st.addEventListener('input', () => { s.tag = st.value; saveDraft(); up(); }); } bind('sR', 200, v => s.role = v, up); bind('sB', 2000, v => s.bio = v, () => { up(); const tg = document.querySelector('.item.open .tag'); if (tg) tg.style.display = s.bio.trim() ? 'none' : ''; });
       const f = $('sPhoto'); if (f) f.addEventListener('change', () => { const file = f.files && f.files[0]; if (!file) return; shrink(file, (url) => { s.photo = url; saveDraft(); render(); }); }); bindDrive('sPhotoD', u => { s.photo = u; }); }
   }
   // resize photos in the browser so they stay small; Publish then saves each one as its own file on the site (images/up/)
@@ -2122,6 +2151,14 @@
     r.readAsDataURL(file);
   }
 
+  document.addEventListener('input', (e) => { const t = e.target; if (!t || !t.dataset || t.dataset.flt === undefined) return; const L = ensureFilt(), f = L[+t.dataset.i]; if (!f) return;
+    f[t.dataset.flt] = t.value; if (t.dataset.flt === 'not' && !t.value) delete f.not; saveDraft(); const m = $('fltm-' + t.dataset.i); if (m) m.innerHTML = fltInfo(f); const u = $('fltun'); if (u) u.innerHTML = fltUnmatched(); });
+  document.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('[data-fltadd],[data-fltdel],[data-fltup],[data-fltdn],[data-fltreset]'); if (!b || b.disabled) return; const L = ensureFilt();
+    if (b.dataset.fltadd !== undefined) { if (L.length >= 20) return; L.push({ name: 'New filter', words: '' }); }
+    else if (b.dataset.fltreset !== undefined) { draft.filters = FILT0.map(f => Object.assign({}, f)); toast('The original filters are back. Publish to put them on the site.'); }
+    else if (b.dataset.fltdel !== undefined) { if (L.length < 2) return; L.splice(+b.dataset.fltdel, 1); }
+    else { const i = +(b.dataset.fltup !== undefined ? b.dataset.fltup : b.dataset.fltdn), j = b.dataset.fltup !== undefined ? i - 1 : i + 1; if (j < 0 || j >= L.length) return; const x = L[i]; L[i] = L[j]; L[j] = x; }
+    saveDraft(); render(); });
   document.addEventListener('change', (e) => { const t = e.target; if (!t || !t.dataset || t.dataset.lvl === undefined) return; draft.levels = draft.levels || { list: [], by: {} }; draft.levels.by = draft.levels.by || {}; if (t.value) draft.levels.by[t.dataset.lvl] = t.value; else delete draft.levels.by[t.dataset.lvl]; saveDraft(); render(); });
   document.addEventListener('change', (e) => { const t = e.target; if (!t || !t.dataset || t.dataset.lvbars === undefined) return; const l = ((draft.levels || {}).list || []).find(x => x.k === t.dataset.lvbars); if (l) { l.on = Math.max(0, Math.min(5, Math.round(+t.value) || 0)); saveDraft(); render(); } });
   document.addEventListener('click', (e) => { const b = e.target && e.target.closest && e.target.closest('[data-lvadd],[data-lvdel],[data-lvreset]'); if (!b || b.disabled) return; draft.levels = draft.levels || { v: 2, list: [], by: {} }; draft.levels.by = draft.levels.by || {};
@@ -2199,11 +2236,17 @@
     if (d.delno) { confirmDel = -1; render(); return; }
     if (d.delyes !== undefined) { const nm = draft.staff[+d.delyes].name; draft.staff.splice(+d.delyes, 1); openItem = -1; confirmDel = -1; saveDraft(); render(); toast(nm + ' removed. Press Publish to update the site.'); return; }
     if (d.role) { const p = draft.staff[openItem]; if (d.role === '__other') { roleOther = true; if (['Owner', 'Instructor', 'Studio manager', 'Front desk'].includes(p.tag)) p.tag = ''; } else { roleOther = false; p.tag = d.role; } saveDraft(); render(); if (roleOther) { const st = $('sT'); if (st) st.focus(); } return; }
+    { const bx = t.closest && t.closest('[data-styrm],[data-styadd],[data-styauto]'); if (bx && openItem >= 0 && draft.staff[openItem]) { const p = draft.staff[openItem];
+      if (bx.dataset.styauto !== undefined) delete p.styles;
+      else { if (!Array.isArray(p.styles)) p.styles = stylesAuto(p).slice();
+        if (bx.dataset.styrm !== undefined) p.styles.splice(+bx.dataset.styrm, 1);
+        else { const inp = $('sStyNew'), v = inp ? inp.value.trim() : ''; if (!v) return; const canon = filtRaw().map(f => String(f.name || '').trim()).find(x => x.toLowerCase() === v.toLowerCase()) || v; if (!p.styles.some(x => String(x).toLowerCase() === canon.toLowerCase())) p.styles.push(canon); } }
+      saveDraft(); render(); return; } }
     if (t.id === 'sAdd') { draft.staff.push({ name: '', role: '', tag: 'Instructor', bio: '', photo: '' }); roleOther = false; openItem = draft.staff.length - 1; saveDraft(); render(); const n = $('sN'); if (n) n.focus(); return; }
   });
 
   $('sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet') { menuOpen = false; navs(); } });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; navs(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menuOpen) { menuOpen = false; navs(); } if (e.key === 'Enter' && e.target && e.target.id === 'sStyNew') { e.preventDefault(); const b = document.querySelector('[data-styadd]'); if (b) b.click(); } });
   if (ENV) boot(); else render();
 })();
 </script>
